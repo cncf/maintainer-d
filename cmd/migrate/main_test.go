@@ -152,7 +152,7 @@ func seedLegacyData(t *testing.T, store *db.SQLStore) legacySeed {
 	}
 	str := func(s string) *string { return &s }
 
-	// Adopted: the old links are ignored in favour of the cached file.
+	// Adopted: the old links are ignored in favor of the cached file.
 	link("dave", seed.adopted, str("Active"), nil)
 	link("alice", seed.adopted, str("Active"), nil)
 

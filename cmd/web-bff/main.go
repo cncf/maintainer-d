@@ -8204,7 +8204,7 @@ func buildMaintainerRefLines(refBody string) map[string]string {
 	return result
 }
 
-// overallStandingLabel summarises a maintainer's standings across projects:
+// overallStandingLabel summarizes a maintainer's standings across projects:
 // "active" if active anywhere, else "emeritus" if emeritus anywhere, else "none".
 func overallStandingLabel(standings map[uint]model.Standing) string {
 	emeritus := false
@@ -8335,7 +8335,9 @@ func writeProjectAdoptedConflict(w http.ResponseWriter, dotProjectURL string) {
 	if dotProjectURL != "" {
 		body["dotProjectUrl"] = dotProjectURL
 	}
-	_ = json.NewEncoder(w).Encode(body)
+	if err := json.NewEncoder(w).Encode(body); err != nil {
+		log.Printf("web-bff: writeProjectAdoptedConflict encode error: %v", err)
+	}
 }
 
 // projectDotProjectURL returns the project's .project repo URL: its recorded

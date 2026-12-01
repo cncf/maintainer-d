@@ -199,17 +199,19 @@ Feature: License checker project section
 
   # Runs after the scenario above, which invites the first eligible maintainer
   # (Alex Example): it does not depend on Alex being eligible or not.
+  # Diego Placeholder must stay uninvited: maintainer_profile.feature's @microcks
+  # invite scenario sends Diego an invite from the maintainer page.
   Scenario: Invites go only to the maintainers ticked under the current filter
     Given the project's maintainers are on managed and unmanaged project teams
     When I open the SERVICES / LICENSE CHECKER section
-    And I filter the eligible maintainers by project team "maintainers"
-    And I tick the eligible maintainer "Antonio Example"
     And I filter the eligible maintainers by project team "release-team"
     And I tick the eligible maintainer "Diego Placeholder"
+    And I filter the eligible maintainers by project team "maintainers"
+    And I tick the eligible maintainer "Antonio Example"
     Then the invite action shows Send CNCF FOSSA Invites to 1 Selected Maintainers
     When I send invites
-    Then the PENDING INVITATIONS table lists an invitation for "Diego Placeholder"
-    And the PENDING INVITATIONS table does not list an invitation for "Antonio Example"
+    Then the PENDING INVITATIONS table lists an invitation for "Antonio Example"
+    And the PENDING INVITATIONS table does not list an invitation for "Diego Placeholder"
 
   Scenario: Pending invitations are reconciled by the poller
     Given invitations are recorded as pending
