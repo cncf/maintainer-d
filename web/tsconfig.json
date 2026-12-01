@@ -40,7 +40,19 @@
     "/work/testdata/next-dist/types/**/*.ts",
     "/work/testdata/next-dist/dev/types/**/*.ts",
     "/home/rk/cncf/gh/maintainer-d/testdata/next-dist/types/**/*.ts",
-    "/home/rk/cncf/gh/maintainer-d/testdata/next-dist/dev/types/**/*.ts"
+    "/home/rk/cncf/gh/maintainer-d/testdata/next-dist/dev/types/**/*.ts",
+    "/tmp/claude-1000/-home-rk-maintainer-d/620c3b01-181f-453e-9080-7f202a84c8bc/scratchpad/bdd/next-dist/types/**/*.ts",
+    "/tmp/claude-1000/-home-rk-maintainer-d/620c3b01-181f-453e-9080-7f202a84c8bc/scratchpad/bdd/next-dist/dev/types/**/*.ts",
+    "/scratch/bdd2/next-dist/types/**/*.ts",
+    "/scratch/bdd2/next-dist/dev/types/**/*.ts",
+    "/scratch/bdd3/next-dist/types/**/*.ts",
+    "/scratch/bdd3/next-dist/dev/types/**/*.ts",
+    "/scratch/bdd4/next-dist/types/**/*.ts",
+    "/scratch/bdd4/next-dist/dev/types/**/*.ts",
+    "/scratch/bdd5/next-dist/types/**/*.ts",
+    "/scratch/bdd5/next-dist/dev/types/**/*.ts",
+    "/scratch/bdd6/next-dist/types/**/*.ts",
+    "/scratch/bdd6/next-dist/dev/types/**/*.ts"
   ],
   "exclude": [
     "node_modules"

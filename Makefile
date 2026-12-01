@@ -358,6 +358,17 @@ migrate-schema-safe:
 	kubectl -n $(NAMESPACE) $(if $(KUBECONTEXT),--context $(KUBECONTEXT)) scale deploy/maintainerd --replicas=1; \
 	'
 
+# One-shot: soft-delete live `lfx` identity observations for the project-teams
+# rebuild. Prints the run_at timestamp needed to restore them (see OPS.MD).
+.PHONY: lfx-observation-soft-delete-job
+lfx-observation-soft-delete-job:
+	@bash -c 'set -euo pipefail; \
+	kubectl -n $(NAMESPACE) $(if $(KUBECONTEXT),--context $(KUBECONTEXT)) delete job maintainerd-lfx-observation-soft-delete --ignore-not-found; \
+	kubectl -n $(NAMESPACE) $(if $(KUBECONTEXT),--context $(KUBECONTEXT)) apply -f deploy/jobs/maintainerd-lfx-observation-soft-delete-job.yaml; \
+	kubectl -n $(NAMESPACE) $(if $(KUBECONTEXT),--context $(KUBECONTEXT)) wait --for=condition=complete job/maintainerd-lfx-observation-soft-delete --timeout=300s; \
+	kubectl -n $(NAMESPACE) $(if $(KUBECONTEXT),--context $(KUBECONTEXT)) logs job/maintainerd-lfx-observation-soft-delete; \
+	'
+
 .PHONY: mntrd-image
 mntrd-image: mntrd-image-build
 	@true
@@ -438,6 +449,7 @@ help:
 	@echo "make github-profile-sync-run -> recreate one-off GitHub profile sync job and tail logs"
 	@echo "make migrate-schema  -> run one-off schema migration job"
 	@echo "make migrate-schema-safe -> scale down, run migration pinned to attached node, scale back up"
+	@echo "make lfx-observation-soft-delete-job -> soft-delete live lfx identity observations (project-teams rebuild); prints run_at for restore"
 	@echo "make ensure-ns       -> ensure namespace $(NAMESPACE) exists"
 	@echo "make apply-ghcr-secret -> create/update docker-registry Secret 'ghcr-secret'"
 	@echo "make manifests-apply -> kubectl apply -k deploy/manifests, with pinned image tags (prod-only)"
