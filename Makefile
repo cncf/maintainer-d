@@ -454,6 +454,9 @@ help:
 	@echo "make web-install     -> install web dependencies"
 	@echo "make web-dev         -> run Next.js dev server"
 	@echo "make web-bff-run     -> run the Go BFF locally"
+	@echo "make local-up        -> start local Postgres (Podman) + seeded test data + web-bff + web in tmux"
+	@echo "make local-down      -> stop the local stack (Postgres volume is kept)"
+	@echo "make local-reset     -> drop and re-seed the local DB, then start the stack"
 	@echo "make test-web        -> run web BDD tests (Cucumber + Playwright)"
 	@echo "make test-web-podman -> run web BDD tests in a Playwright container via Podman"
 	@echo "make test-web-report -> generate HTML report from Cucumber JSON output"
@@ -470,6 +473,16 @@ web-dev:
 .PHONY: web-bff-run
 web-bff-run:
 	@go run ./cmd/web-bff
+
+.PHONY: local-up local-down local-reset
+local-up:
+	@scripts/run-local-web.sh up
+
+local-down:
+	@scripts/run-local-web.sh down
+
+local-reset:
+	@scripts/run-local-web.sh reset
 
 .PHONY: test-web
 test-web:
