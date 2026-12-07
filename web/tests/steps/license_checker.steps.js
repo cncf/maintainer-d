@@ -212,7 +212,25 @@ Then("the PENDING INVITATIONS table is shown with headings", async function (tab
   });
   const section = this.page.getByRole("heading", { name: "PENDING INVITATIONS" }).locator("..").locator("..");
   for (const header of table.raw()[0] || []) {
-    await expect(section.getByRole("columnheader", { name: header, exact: true })).toBeVisible({
+    // The GitHub header also holds the copy button, so its accessible name
+    // starts with the heading rather than equalling it.
+    const name = header === "GitHub" ? /^GitHub\b/ : header;
+    await expect(section.getByRole("columnheader", { name, exact: header !== "GitHub" })).toBeVisible({
+      timeout: 15000,
+    });
+  }
+});
+
+Then("the NOT ELIGIBLE FOR INVITES table is shown with headings", async function (table) {
+  await expect(this.page.getByRole("heading", { name: "NOT ELIGIBLE FOR INVITES" })).toBeVisible({
+    timeout: 15000,
+  });
+  const section = this.page.getByRole("heading", { name: "NOT ELIGIBLE FOR INVITES" }).locator("..").locator("..");
+  for (const header of table.raw()[0] || []) {
+    // The GitHub header also holds the copy button, so its accessible name
+    // starts with the heading rather than equalling it.
+    const name = header === "GitHub" ? /^GitHub\b/ : header;
+    await expect(section.getByRole("columnheader", { name, exact: header !== "GitHub" })).toBeVisible({
       timeout: 15000,
     });
   }
@@ -531,3 +549,111 @@ Then(
     await expect(row.locator("td:nth-child(5)")).toHaveText(reason, { timeout: 15000 });
   }
 );
+
+const identityCell = (world, sectionName, name) =>
+  sectionByHeading(world, sectionName)
+    .locator("tbody tr")
+    .filter({ has: world.page.getByTestId("github-identity-card").filter({ hasText: name }) })
+    .getByTestId("github-identity-card");
+
+const copyButton = (world, sectionName) =>
+  sectionByHeading(world, sectionName).getByRole("columnheader", { name: /^GitHub\b/ }).getByRole("button");
+
+const readClipboard = async (world) => {
+  await world.context.grantPermissions(["clipboard-read", "clipboard-write"], { origin: world.baseUrl });
+  return world.page.evaluate(() => navigator.clipboard.readText());
+};
+
+Then(
+  "the PENDING INVITATIONS table shows {string} with the handle {string}",
+  async function (name, handle) {
+    const card = identityCell(this, "PENDING INVITATIONS", name);
+    await expect(card.first()).toBeVisible({ timeout: 15000 });
+    await expect(card.first()).toContainText(handle);
+  }
+);
+
+Then(
+  "the NOT ELIGIBLE FOR INVITES table shows {string} with the handle {string}",
+  async function (name, handle) {
+    const card = identityCell(this, "NOT ELIGIBLE FOR INVITES", name);
+    await expect(card.first()).toBeVisible({ timeout: 15000 });
+    await expect(card.first()).toContainText(handle);
+  }
+);
+
+Then(
+  "the handle {string} in the PENDING INVITATIONS table links to the maintainer's record",
+  async function (handle) {
+    const link = sectionByHeading(this, "PENDING INVITATIONS").getByRole("link", { name: handle, exact: true }).first();
+    await expect(link).toHaveAttribute("href", /^\/maintainers\/\d+$/, { timeout: 15000 });
+  }
+);
+
+Then(
+  "the GitHub icon for {string} in the PENDING INVITATIONS table links to {string}",
+  async function (name, url) {
+    const link = identityCell(this, "PENDING INVITATIONS", name)
+      .first()
+      .getByRole("link", { name: `${name} on GitHub` });
+    await expect(link).toHaveAttribute("href", url, { timeout: 15000 });
+    await expect(link).toHaveAttribute("target", "_blank");
+  }
+);
+
+When("I click the copy button in the GitHub column of the PENDING INVITATIONS table", async function () {
+  await this.context.grantPermissions(["clipboard-read", "clipboard-write"], { origin: this.baseUrl });
+  await copyButton(this, "PENDING INVITATIONS").click();
+});
+
+When("I click the copy button in the GitHub column of the NOT ELIGIBLE FOR INVITES table", async function () {
+  await this.context.grantPermissions(["clipboard-read", "clipboard-write"], { origin: this.baseUrl });
+  await copyButton(this, "NOT ELIGIBLE FOR INVITES").click();
+});
+
+Then(
+  "the clipboard holds exactly the handles shown in the PENDING INVITATIONS table, space-separated",
+  async function () {
+    const rows = sectionByHeading(this, "PENDING INVITATIONS").locator("tbody tr");
+    await expect(rows.first()).toBeVisible({ timeout: 15000 });
+    const handles = [];
+    for (const row of await rows.all()) {
+      const link = row.getByTestId("github-identity-card").getByRole("link", { name: /^@/ });
+      if (await link.count()) {
+        handles.push((await link.first().innerText()).trim());
+      }
+    }
+    expect(handles.length).toBeGreaterThan(0);
+    await expect.poll(() => readClipboard(this), { timeout: 15000 }).toBe(handles.join(" "));
+  }
+);
+
+Then("the clipboard text includes {string}", async function (handle) {
+  expect((await readClipboard(this)).split(" ")).toContain(handle);
+});
+
+Then("the clipboard holds exactly {string}", async function (text) {
+  await expect.poll(() => readClipboard(this), { timeout: 15000 }).toBe(text);
+});
+
+Then("the copy button shows a copied confirmation", async function () {
+  await expect(copyButton(this, "PENDING INVITATIONS")).toContainText("Copied", { timeout: 15000 });
+});
+
+Then(
+  "the copy button in the GitHub column of the NOT ELIGIBLE FOR INVITES table is disabled",
+  async function () {
+    await expect(copyButton(this, "NOT ELIGIBLE FOR INVITES")).toHaveAttribute("aria-disabled", "true", {
+      timeout: 15000,
+    });
+  }
+);
+
+Then("focusing it shows a hint that nobody is missing an email", async function () {
+  const button = copyButton(this, "NOT ELIGIBLE FOR INVITES");
+  await button.focus();
+  const hint = sectionByHeading(this, "NOT ELIGIBLE FOR INVITES").getByRole("tooltip");
+  await expect(hint).toContainText("missing an email");
+  // The hint is always in the DOM when the button is empty; it is shown by opacity.
+  await expect(hint).toHaveCSS("opacity", "1", { timeout: 15000 });
+});
