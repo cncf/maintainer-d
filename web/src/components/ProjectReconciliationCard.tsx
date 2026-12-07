@@ -16,7 +16,8 @@ import DotProjectMaintainerFileViewer from "./DotProjectMaintainerFileViewer";
 import MaintainerIdentityCard from "./MaintainerIdentityCard";
 import CopyHandlesButton from "./CopyHandlesButton";
 import { handlesToClipboardText } from "../utils/githubHandles";
-import { teamListLabel, teamStandings } from "../utils/teamStandings";
+import { managedTeamNames, teamListLabel, teamStandings } from "../utils/teamStandings";
+import { resendTime } from "../utils/ineligibility";
 
 type MaintainerSummary = {
   id: number;
@@ -783,9 +784,9 @@ export default function ProjectReconciliationCard({
     (invite: FossaInviteSummary) => {
       const byId = invite.maintainerId ? projectTeamsByMaintainerId.get(invite.maintainerId) : undefined;
       const teamsForInvite = byId ?? projectTeamsByEmail.get(invite.email.trim().toLowerCase()) ?? [];
-      return teamsForInvite.join(", ");
+      return managedTeamNames(teamStandings(teamsForInvite, teams)).join(", ");
     },
-    [projectTeamsByEmail, projectTeamsByMaintainerId]
+    [projectTeamsByEmail, projectTeamsByMaintainerId, teams]
   );
 
   // invitePerson resolves an invitation to the person it was sent to, from the
@@ -1705,7 +1706,7 @@ export default function ProjectReconciliationCard({
                 ) : null}
                 <div className={styles.tableSection}>
                   <div className={styles.tableHeader}>
-                    <h4 className={styles.tableTitle}>PENDING INVITATIONS</h4>
+                    <h4 className={styles.tableTitle}>FOSSA INVITATIONS SENT AND PENDING</h4>
                     {canEdit ? (
                       <button
                         type="button"
@@ -1741,10 +1742,9 @@ export default function ProjectReconciliationCard({
                     <table className={styles.dataTable}>
                       <thead>
                         <tr>
-                          <th>Maintainer Email</th>
                           <th>
                             <span className={styles.columnHeaderWithAction}>
-                              GitHub
+                              MAINTAINER
                               <CopyHandlesButton
                                 text={pendingInviteHandlesText}
                                 label="GitHub handles of every pending invitation"
@@ -1753,39 +1753,35 @@ export default function ProjectReconciliationCard({
                               />
                             </span>
                           </th>
-                          <th>FOSSA TEAM</th>
-                          <th>PROJECT TEAM</th>
-                          <th>Status</th>
-                          <th>Invite sent on</th>
-                          <th>Estimated time of expiry</th>
-                          <th>Last Checked</th>
-                          <th>Error</th>
+                          <th>CNCF PROJECT TEAM</th>
+                          <th>SENT INVITE TO</th>
+                          <th>SENT ON</th>
+                          <th>STATUS</th>
+                          <th>RE-SENT IF NOT ACCEPTED BY</th>
+                          <th>LAST CHECKED</th>
+                          <th>ERROR</th>
                         </tr>
                       </thead>
                       <tbody>
                         {fossaInviteStatus === "loading" ? (
                           <tr>
-                            <td colSpan={9} className={styles.tableEmpty}>
+                            <td colSpan={8} className={styles.tableEmpty}>
                               Loading invites…
                             </td>
                           </tr>
                         ) : pendingInvites.length === 0 ? (
                           <tr>
-                            <td colSpan={9} className={styles.tableEmpty}>
+                            <td colSpan={8} className={styles.tableEmpty}>
                               No pending FOSSA invites.
                             </td>
                           </tr>
                         ) : (
                           pendingInvites.map((invite) => {
                             const sentAt = invite.sentAt ?? null;
-                            const expiry =
-                              sentAt && !Number.isNaN(new Date(sentAt).getTime())
-                                ? new Date(new Date(sentAt).getTime() + 72 * 60 * 60 * 1000).toISOString()
-                                : null;
+                            const expiry = resendTime(sentAt);
                             const person = invitePerson(invite);
                             return (
                               <tr key={invite.id}>
-                                <td>{invite.email}</td>
                                 <td>
                                   <MaintainerIdentityCard
                                     name={person?.name || invite.email}
@@ -1793,10 +1789,10 @@ export default function ProjectReconciliationCard({
                                     maintainerId={person?.id}
                                   />
                                 </td>
-                                <td>{invite.fossaTeamName || "FOSSA"}</td>
                                 <td>{inviteProjectTeams(invite)}</td>
-                                <td>{inviteStatusLabel(invite)}</td>
+                                <td>{invite.email}</td>
                                 <td>{formatDateTime(sentAt)}</td>
+                                <td>{inviteStatusLabel(invite)}</td>
                                 <td>{formatDateTime(expiry)}</td>
                                 <td>{formatDateTime(invite.lastCheckedAt || null)}</td>
                                 <td>
