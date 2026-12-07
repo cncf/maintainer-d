@@ -16,6 +16,7 @@ import DotProjectMaintainerFileViewer from "./DotProjectMaintainerFileViewer";
 import MaintainerIdentityCard from "./MaintainerIdentityCard";
 import CopyHandlesButton from "./CopyHandlesButton";
 import { handlesToClipboardText } from "../utils/githubHandles";
+import { teamListLabel, teamStandings } from "../utils/teamStandings";
 
 type MaintainerSummary = {
   id: number;
@@ -237,6 +238,10 @@ const formatDate = (value?: string | null) => {
   const year = parsed.getFullYear();
   return `${weekday} ${month} ${day} ${year}`;
 };
+
+// Every member of the CNCF FOSSA team is added as a team admin today; the role
+// column and its sort both read it from here so they cannot disagree.
+const fossaRoleFor = (_member: unknown) => "Team Admin";
 
 const formatDateTime = (value?: string | null) => {
   if (!value) {
@@ -634,7 +639,7 @@ export default function ProjectReconciliationCard({
         return direction * (a.email || "").localeCompare(b.email || "");
       }
       if (fossaTeamSort.key === "role") {
-        return direction * "Team Admin".localeCompare("Team Admin");
+        return direction * fossaRoleFor(a).localeCompare(fossaRoleFor(b));
       }
       return direction * (a.name || a.github || "").localeCompare(b.name || b.github || "");
     });
@@ -1494,18 +1499,17 @@ export default function ProjectReconciliationCard({
                                 className={styles.sortButton}
                                 onClick={() => toggleSort(fossaTeamSort, setFossaTeamSort, "name")}
                               >
-                                {sortLabel("Maintainer Name", fossaTeamSort, "name")}
+                                {sortLabel("MAINTAINER", fossaTeamSort, "name")}
                               </button>
                             </th>
-                            <th>GitHub</th>
-                            <th>PROJECT TEAM</th>
+                            <th>CNCF PROJECT TEAM</th>
                             <th>
                               <button
                                 type="button"
                                 className={styles.sortButton}
                                 onClick={() => toggleSort(fossaTeamSort, setFossaTeamSort, "email")}
                               >
-                                {sortLabel("FOSSA Email", fossaTeamSort, "email")}
+                                {sortLabel("FOSSA EMAIL", fossaTeamSort, "email")}
                               </button>
                             </th>
                             <th>
@@ -1514,10 +1518,9 @@ export default function ProjectReconciliationCard({
                                 className={styles.sortButton}
                                 onClick={() => toggleSort(fossaTeamSort, setFossaTeamSort, "role")}
                               >
-                                {sortLabel("Role", fossaTeamSort, "role")}
+                                {sortLabel("FOSSA ROLE", fossaTeamSort, "role")}
                               </button>
                             </th>
-                            <th>Maintainerd Match</th>
                           </tr>
                         </thead>
                         <tbody>
@@ -1527,38 +1530,20 @@ export default function ProjectReconciliationCard({
                               member.id && member.id > 0
                                 ? `maintainer-${member.id}`
                                 : member.email || member.github || member.name || `member-${index}`;
-                            const matched = member.id && member.id > 0;
+                            const matched = Boolean(member.id && member.id > 0);
                             return (
                               <tr key={rowKey}>
                                 <td>
-                                  {matched ? (
-                                    <Link href={`/maintainers/${member.id}`}>
-                                      {member.name || member.github || "Unknown maintainer"}
-                                    </Link>
-                                  ) : (
-                                    member.name || member.github || "Unknown maintainer"
-                                  )}
+                                  <MaintainerIdentityCard
+                                    name={member.name || member.github || "Unknown maintainer"}
+                                    handle={member.github}
+                                    maintainerId={matched ? member.id : null}
+                                    notInMaintainerD={!matched}
+                                  />
                                 </td>
-                                <td>
-                                  {member.github ? (
-                                    <a
-                                      className={styles.link}
-                                      href={`https://github.com/${member.github}`}
-                                      target="_blank"
-                                      rel="noreferrer"
-                                    >
-                                      {member.github}
-                                    </a>
-                                  ) : matched ? (
-                                    "GitHub missing"
-                                  ) : (
-                                    "—"
-                                  )}
-                                </td>
-                                <td>{matched ? (member.teams || []).join(", ") : ""}</td>
+                                <td>{matched ? teamListLabel(teamStandings(member.teams, teams)) : ""}</td>
                                 <td>{emailMissing ? "Email missing" : member.email}</td>
-                                <td>Team Admin</td>
-                                <td>{matched ? "Matched" : "Unmatched"}</td>
+                                <td>{fossaRoleFor(member)}</td>
                               </tr>
                             );
                           })}
