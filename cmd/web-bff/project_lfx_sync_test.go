@@ -145,24 +145,17 @@ func TestProjectLFXSyncIsStaffOnly(t *testing.T) {
 	assert.Equal(t, http.StatusForbidden, postProjectLFXSync(s, project, cookie).Code)
 }
 
-func TestProjectLFXSyncFillsFoundEmailsAndAuditsEveryStep(t *testing.T) {
+func TestProjectLFXSyncLeavesMaintainerEmailsAndFossaAlone(t *testing.T) {
 	s, project, cookie := projectSyncTestServer(t, roleStaff)
 	dbConn := s.store.DB()
 
 	alice := model.Maintainer{Name: "Alice", Email: "EMAIL_MISSING", GitHubAccount: "alice-example"}
-	bob := model.Maintainer{Name: "Bob", Email: "EMAIL_MISSING", GitHubAccount: "bob-example"}
 	require.NoError(t, dbConn.Create(&alice).Error)
-	require.NoError(t, dbConn.Create(&bob).Error)
 	linkLegacyTeam(t, dbConn, project.ID, &alice)
-	linkLegacyTeam(t, dbConn, project.ID, &bob)
-	observe := func(m model.Maintainer, email, confidence string) {
-		require.NoError(t, dbConn.Create(&model.MaintainerIdentityObservation{
-			MaintainerID: &m.ID, Source: "lfx", SourceRef: "github:" + m.GitHubAccount, SourceUserID: "u-" + m.GitHubAccount,
-			Email: email, MatchStatus: "matched", Confidence: confidence, RawPayload: "{}", ObservedAt: time.Now().UTC(),
-		}).Error)
-	}
-	observe(alice, "alice@example.org", "exact")
-	observe(bob, "bob@example.org", "weak")
+	require.NoError(t, dbConn.Create(&model.MaintainerIdentityObservation{
+		MaintainerID: &alice.ID, Source: "lfx", SourceRef: "github:alice-example", SourceUserID: "u-alice",
+		Email: "alice@example.org", MatchStatus: "matched", Confidence: "exact", RawPayload: "{}", ObservedAt: time.Now().UTC(),
+	}).Error)
 
 	rec := postProjectLFXSync(s, project, cookie)
 	require.Equal(t, http.StatusAccepted, rec.Code)
@@ -173,11 +166,9 @@ func TestProjectLFXSyncFillsFoundEmailsAndAuditsEveryStep(t *testing.T) {
 		return ok && run.Status != lfxRunRunning
 	}, 5*time.Second, 20*time.Millisecond)
 
-	var gotAlice, gotBob model.Maintainer
-	require.NoError(t, dbConn.First(&gotAlice, alice.ID).Error)
-	require.NoError(t, dbConn.First(&gotBob, bob.ID).Error)
-	assert.Equal(t, "alice@example.org", gotAlice.Email, "a confident LFX match supplies the missing email")
-	assert.Equal(t, "EMAIL_MISSING", gotBob.Email, "a weak match must not choose the email")
+	var got model.Maintainer
+	require.NoError(t, dbConn.First(&got, alice.ID).Error)
+	assert.Equal(t, "EMAIL_MISSING", got.Email, "the project sync must not write maintainer emails")
 
 	count := func(action string) int64 {
 		var n int64
@@ -185,15 +176,14 @@ func TestProjectLFXSyncFillsFoundEmailsAndAuditsEveryStep(t *testing.T) {
 		return n
 	}
 	assert.EqualValues(t, 1, count("PROJECT_LFX_SYNC_STARTED"))
-	assert.EqualValues(t, 1, count("PROJECT_LFX_SYNC_EMAIL_FOUND"))
-	assert.EqualValues(t, 1, count("PROJECT_LFX_SYNC_FOSSA_SKIPPED"), "no FOSSA token in the test server")
 	assert.EqualValues(t, 1, count("PROJECT_LFX_SYNC_SUCCEEDED"))
+	var fossaRows int64
+	require.NoError(t, dbConn.Model(&model.AuditLog{}).Where("action LIKE ?", "%FOSSA%").Count(&fossaRows).Error)
+	assert.Zero(t, fossaRows, "the project sync must not touch FOSSA onboarding")
 
-	var emailAudit model.AuditLog
-	require.NoError(t, dbConn.Where("action = ?", "PROJECT_LFX_SYNC_EMAIL_FOUND").First(&emailAudit).Error)
-	require.NotNil(t, emailAudit.MaintainerID)
-	assert.Equal(t, alice.ID, *emailAudit.MaintainerID)
-	assert.NotContains(t, emailAudit.Message+emailAudit.Metadata, "alice@example.org", "audit rows name the handle, not the email")
+	var started model.AuditLog
+	require.NoError(t, dbConn.Where("action = ?", "PROJECT_LFX_SYNC_STARTED").First(&started).Error)
+	assert.Contains(t, started.Metadata, `"trigger":"manual"`)
 
 	at, status := s.lastProjectLFXSync(project.ID)
 	require.NotNil(t, at)

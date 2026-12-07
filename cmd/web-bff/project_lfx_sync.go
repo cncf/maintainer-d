@@ -19,7 +19,9 @@ import (
 
 // A project-scoped sync runs the same pipeline as the dot-project-sync
 // CronJob (.project discovery, LFX enrichment of managed-team members,
-// auto-add, team reconciliation) for one project. It authenticates with the
+// auto-add, team reconciliation) for one project. It deliberately does not
+// touch FOSSA: FOSSA is opt-in per project, so onboarding stays a separate,
+// manual process. It authenticates with the
 // LFX M2M client the CronJob uses, so nobody pastes a personal token, and the
 // auto-add settings match the CronJob's defaults (no foundation CSV check).
 const (
@@ -102,14 +104,10 @@ func (s *server) startProjectLFXSync(project model.Project, trigger, requestedBy
 
 func (s *server) runProjectLFXSync(ctx context.Context, runID string, client lfxEnrichmentClient, project model.Project, trigger, requestedBy string, staffID *uint) {
 	var summary dotproject.SyncSummary
-	var fossaResult fossaEmailSyncResult
 	err := client.CheckToken(ctx)
 	if err != nil {
 		err = lfx.PlatformAccessError(err)
 	} else {
-		// Snapshot who already has an email so that only emails this sync
-		// finds (on new maintainers or ones that had none) reach FOSSA.
-		hadEmail := s.activeMaintainersWithEmail(project.ID)
 		githubClient := s.githubClientForToken(ctx, s.githubToken)
 		syncer := &dotproject.Syncer{
 			Store: s.store,
@@ -134,9 +132,6 @@ func (s *server) runProjectLFXSync(ctx context.Context, runID string, client lfx
 			Progress: s.lfxSyncProgressUpdater(runID),
 		}
 		summary, err = syncer.SyncOne(ctx, project)
-		if err == nil {
-			fossaResult = s.addFoundEmailsToFossa(project, hadEmail, requestedBy, staffID)
-		}
 	}
 
 	finishedAt := time.Now().UTC()
@@ -156,120 +151,7 @@ func (s *server) runProjectLFXSync(ctx context.Context, runID string, client lfx
 			run.Status = lfxRunSucceeded
 		}
 	})
-	s.logProjectLFXSync(runID, trigger, requestedBy, staffID, project, summary, fossaResult, err)
-}
-
-// fossaEmailSyncResult counts what the post-sync FOSSA step did.
-type fossaEmailSyncResult struct {
-	EmailsFound int // existing maintainers whose missing email LFX supplied
-	Invited     int
-	Failed      int
-	Skipped     int // maintainers with an email but no way to invite them now
-}
-
-// activeMaintainersWithEmail returns the IDs of the project's active
-// maintainers that already have a usable email.
-func (s *server) activeMaintainersWithEmail(projectID uint) map[uint]struct{} {
-	result := make(map[uint]struct{})
-	maintainers, err := s.store.GetMaintainersByProject(projectID)
-	if err != nil {
-		s.logger.Printf("web-bff: project %d email snapshot failed: %v", projectID, err)
-		return result
-	}
-	standings, err := s.store.ProjectStandings(projectID)
-	if err != nil {
-		s.logger.Printf("web-bff: project %d standings snapshot failed: %v", projectID, err)
-		return result
-	}
-	for _, m := range maintainers {
-		if standings[m.ID] == model.StandingActive && preferredMaintainerServiceEmail(m) != "" {
-			result[m.ID] = struct{}{}
-		}
-	}
-	return result
-}
-
-// addFoundEmailsToFossa adds to the FOSSA team every active maintainer of the
-// project whose email this sync found. A maintainer row with no email takes
-// the email from a confident (exact or strong) LFX match; it is only filled
-// while still missing, so an email a human set is never overwritten. Every
-// step is recorded in the audit log, by GitHub handle rather than email.
-func (s *server) addFoundEmailsToFossa(project model.Project, hadEmail map[uint]struct{}, requestedBy string, staffID *uint) fossaEmailSyncResult {
-	result := fossaEmailSyncResult{}
-	maintainers, err := s.store.GetMaintainersByProject(project.ID)
-	if err != nil {
-		s.logger.Printf("web-bff: project %d maintainers for FOSSA step: %v", project.ID, err)
-		return result
-	}
-	standings, err := s.store.ProjectStandings(project.ID)
-	if err != nil {
-		s.logger.Printf("web-bff: project %d standings for FOSSA step: %v", project.ID, err)
-		return result
-	}
-	for _, m := range maintainers {
-		if standings[m.ID] != model.StandingActive {
-			continue
-		}
-		if _, known := hadEmail[m.ID]; known {
-			continue
-		}
-		maintainerID := m.ID
-		if preferredMaintainerServiceEmail(m) == "" {
-			email := s.confidentLFXEmail(m.ID)
-			if email == "" {
-				continue
-			}
-			update := s.store.DB().Model(&model.Maintainer{}).
-				Where("id = ? AND (email IS NULL OR email = '' OR email = ?)", m.ID, "EMAIL_MISSING").
-				Update("email", email)
-			if update.Error != nil || update.RowsAffected == 0 {
-				continue
-			}
-			m.Email = email
-			result.EmailsFound++
-			s.auditProjectLFX(staffID, project.ID, &maintainerID, "PROJECT_LFX_SYNC_EMAIL_FOUND",
-				fmt.Sprintf("LFX supplied an email for %s on %s", m.GitHubAccount, project.Name),
-				map[string]any{"github": m.GitHubAccount, "source": "lfx", "requested_by": requestedBy})
-		}
-		if _, err := s.fossaClient(); err != nil {
-			result.Skipped++
-			s.auditProjectLFX(staffID, project.ID, &maintainerID, "PROJECT_LFX_SYNC_FOSSA_SKIPPED",
-				fmt.Sprintf("Not adding %s to FOSSA: %v", m.GitHubAccount, err),
-				map[string]any{"github": m.GitHubAccount, "reason": err.Error()})
-			continue
-		}
-		if err := s.inviteMaintainerToFossa(m); err != nil {
-			result.Failed++
-			s.auditProjectLFX(staffID, project.ID, &maintainerID, "PROJECT_LFX_SYNC_FOSSA_INVITE_FAILED",
-				fmt.Sprintf("Adding %s to FOSSA failed: %v", m.GitHubAccount, err),
-				map[string]any{"github": m.GitHubAccount, "error": err.Error()})
-			continue
-		}
-		result.Invited++
-		s.auditProjectLFX(staffID, project.ID, &maintainerID, "PROJECT_LFX_SYNC_FOSSA_INVITED",
-			fmt.Sprintf("Added %s to the FOSSA team list for %s", m.GitHubAccount, project.Name),
-			map[string]any{"github": m.GitHubAccount, "requested_by": requestedBy})
-	}
-	return result
-}
-
-// confidentLFXEmail returns the email from the maintainer's latest LFX match
-// when that match is exact or strong, and "" otherwise. Weak matches (a
-// username coincidence, an unclaimed profile) must not choose where a FOSSA
-// invitation goes.
-func (s *server) confidentLFXEmail(maintainerID uint) string {
-	observation, err := s.store.GetLatestMaintainerIdentityObservation("lfx", maintainerID)
-	if err != nil || observation == nil || observation.MatchStatus != "matched" {
-		return ""
-	}
-	if observation.Confidence != "exact" && observation.Confidence != "strong" {
-		return ""
-	}
-	email := strings.TrimSpace(observation.Email)
-	if !strings.Contains(email, "@") {
-		return ""
-	}
-	return email
+	s.logProjectLFXSync(runID, trigger, requestedBy, staffID, project, summary, err)
 }
 
 // auditProjectLFX writes one audit row for a project-scoped LFX sync event.
@@ -288,7 +170,7 @@ func (s *server) auditProjectLFX(staffID *uint, projectID uint, maintainerID *ui
 	}
 }
 
-func (s *server) logProjectLFXSync(runID, trigger, requestedBy string, staffID *uint, project model.Project, summary dotproject.SyncSummary, fossa fossaEmailSyncResult, runErr error) {
+func (s *server) logProjectLFXSync(runID, trigger, requestedBy string, staffID *uint, project model.Project, summary dotproject.SyncSummary, runErr error) {
 	metadata := map[string]any{
 		"run_id":                  runID,
 		"trigger":                 trigger,
@@ -304,10 +186,6 @@ func (s *server) logProjectLFXSync(runID, trigger, requestedBy string, staffID *
 		"auto_add_linked":         summary.AutoAdd.LinkedMaintainers,
 		"auto_add_errored":        summary.AutoAdd.Errored,
 		"auto_add_audit_failures": summary.AutoAdd.AuditFailures,
-		"emails_found":            fossa.EmailsFound,
-		"fossa_invited":           fossa.Invited,
-		"fossa_failed":            fossa.Failed,
-		"fossa_skipped":           fossa.Skipped,
 	}
 	action := "PROJECT_LFX_SYNC_SUCCEEDED"
 	message := fmt.Sprintf("LFX sync of %s completed (run %s, %s, requested by %s)", project.Name, runID, trigger, requestedBy)
