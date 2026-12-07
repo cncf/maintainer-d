@@ -19,6 +19,7 @@ const actionOptions = [
   "PROJECT_LFX_SYNC_STARTED",
   "PROJECT_LFX_SYNC_SUCCEEDED",
   "PROJECT_LFX_SYNC_FAILED",
+  "PROJECT_LFX_SYNC_EMAIL_FOUND",
 ];
 
 export default function AuditPage() {

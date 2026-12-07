@@ -21,7 +21,10 @@ import (
 // CronJob (.project discovery, LFX enrichment of managed-team members,
 // auto-add, team reconciliation) for one project. It deliberately does not
 // touch FOSSA: FOSSA is opt-in per project, so onboarding stays a separate,
-// manual process. It authenticates with the
+// manual process. It does copy emails from maintainers' LFX profiles onto
+// their maintainer-d records, which is what puts them on the project's FOSSA
+// invitation-eligible list (CNCF policy asks maintainers to keep the email
+// they use for GitHub and open source work in their LFX profile). It authenticates with the
 // LFX M2M client the CronJob uses, so nobody pastes a personal token, and the
 // auto-add settings match the CronJob's defaults (no foundation CSV check).
 const (
@@ -104,6 +107,7 @@ func (s *server) startProjectLFXSync(project model.Project, trigger, requestedBy
 
 func (s *server) runProjectLFXSync(ctx context.Context, runID string, client lfxEnrichmentClient, project model.Project, trigger, requestedBy string, staffID *uint) {
 	var summary dotproject.SyncSummary
+	emailsFound := 0
 	err := client.CheckToken(ctx)
 	if err != nil {
 		err = lfx.PlatformAccessError(err)
@@ -132,6 +136,9 @@ func (s *server) runProjectLFXSync(ctx context.Context, runID string, client lfx
 			Progress: s.lfxSyncProgressUpdater(runID),
 		}
 		summary, err = syncer.SyncOne(ctx, project)
+		if err == nil {
+			emailsFound = s.fillMissingEmailsFromLFX(project, requestedBy, staffID)
+		}
 	}
 
 	finishedAt := time.Now().UTC()
@@ -151,7 +158,68 @@ func (s *server) runProjectLFXSync(ctx context.Context, runID string, client lfx
 			run.Status = lfxRunSucceeded
 		}
 	})
-	s.logProjectLFXSync(runID, trigger, requestedBy, staffID, project, summary, err)
+	s.logProjectLFXSync(runID, trigger, requestedBy, staffID, project, summary, emailsFound, err)
+}
+
+// fillMissingEmailsFromLFX copies the email from a maintainer's LFX profile onto
+// their maintainer-d record, for the project's active maintainers whose record
+// has none. Only an exact or strong LFX match is trusted (a weak match, such as
+// a username coincidence, must not choose which address a person is contacted
+// on), and the update is conditional on the email still being missing, so an
+// address a human set is never overwritten. It returns how many records it
+// filled and audits each one by GitHub handle, never by email. It does not
+// touch FOSSA: the filled email is what makes the maintainer appear on the
+// project's invitation-eligible list, where staff invite them manually.
+func (s *server) fillMissingEmailsFromLFX(project model.Project, requestedBy string, staffID *uint) int {
+	maintainers, err := s.store.GetMaintainersByProject(project.ID)
+	if err != nil {
+		s.logger.Printf("web-bff: project %d maintainers for email fill: %v", project.ID, err)
+		return 0
+	}
+	standings, err := s.store.ProjectStandings(project.ID)
+	if err != nil {
+		s.logger.Printf("web-bff: project %d standings for email fill: %v", project.ID, err)
+		return 0
+	}
+	filled := 0
+	for _, m := range maintainers {
+		if standings[m.ID] != model.StandingActive || strings.TrimSpace(normalizeValue(m.Email, "EMAIL_MISSING")) != "" {
+			continue
+		}
+		email := s.confidentLFXEmail(m.ID)
+		if email == "" {
+			continue
+		}
+		update := s.store.DB().Model(&model.Maintainer{}).
+			Where("id = ? AND (email IS NULL OR email = '' OR email = ?)", m.ID, "EMAIL_MISSING").
+			Update("email", email)
+		if update.Error != nil || update.RowsAffected == 0 {
+			continue
+		}
+		filled++
+		maintainerID := m.ID
+		s.auditProjectLFX(staffID, project.ID, &maintainerID, "PROJECT_LFX_SYNC_EMAIL_FOUND",
+			fmt.Sprintf("LFX supplied an email for %s on %s", m.GitHubAccount, project.Name),
+			map[string]any{"github": m.GitHubAccount, "source": "lfx", "requested_by": requestedBy})
+	}
+	return filled
+}
+
+// confidentLFXEmail returns the email from the maintainer's latest LFX match
+// when that match is exact or strong, and "" otherwise.
+func (s *server) confidentLFXEmail(maintainerID uint) string {
+	observation, err := s.store.GetLatestMaintainerIdentityObservation("lfx", maintainerID)
+	if err != nil || observation == nil || observation.MatchStatus != "matched" {
+		return ""
+	}
+	if observation.Confidence != "exact" && observation.Confidence != "strong" {
+		return ""
+	}
+	email := strings.TrimSpace(observation.Email)
+	if !strings.Contains(email, "@") {
+		return ""
+	}
+	return email
 }
 
 // auditProjectLFX writes one audit row for a project-scoped LFX sync event.
@@ -170,7 +238,7 @@ func (s *server) auditProjectLFX(staffID *uint, projectID uint, maintainerID *ui
 	}
 }
 
-func (s *server) logProjectLFXSync(runID, trigger, requestedBy string, staffID *uint, project model.Project, summary dotproject.SyncSummary, runErr error) {
+func (s *server) logProjectLFXSync(runID, trigger, requestedBy string, staffID *uint, project model.Project, summary dotproject.SyncSummary, emailsFound int, runErr error) {
 	metadata := map[string]any{
 		"run_id":                  runID,
 		"trigger":                 trigger,
@@ -186,6 +254,7 @@ func (s *server) logProjectLFXSync(runID, trigger, requestedBy string, staffID *
 		"auto_add_linked":         summary.AutoAdd.LinkedMaintainers,
 		"auto_add_errored":        summary.AutoAdd.Errored,
 		"auto_add_audit_failures": summary.AutoAdd.AuditFailures,
+		"emails_found":            emailsFound,
 	}
 	action := "PROJECT_LFX_SYNC_SUCCEEDED"
 	message := fmt.Sprintf("LFX sync of %s completed (run %s, %s, requested by %s)", project.Name, runID, trigger, requestedBy)
