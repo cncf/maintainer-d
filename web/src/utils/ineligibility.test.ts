@@ -19,7 +19,7 @@ test("a managed-team maintainer with no email gets the no-email reason with the 
 
 test("with no sync ever run the reason says so", () => {
   const r = ineligibilityReason({ onManagedTeam: true, missingEmail: true, github: "alice", lastSyncAt: null }, fmt);
-  assert.equal(r.text, "No email found for this maintainer. No LFX sync has been run for this project.");
+  assert.equal(r.text, "No email found for this maintainer. No sync has been run from LFX for this project.");
 });
 
 test("the no-email wording does not claim LFX was searched", () => {

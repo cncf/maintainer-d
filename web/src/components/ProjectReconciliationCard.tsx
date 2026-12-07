@@ -17,7 +17,7 @@ import MaintainerIdentityCard from "./MaintainerIdentityCard";
 import CopyHandlesButton from "./CopyHandlesButton";
 import { handlesToClipboardText } from "../utils/githubHandles";
 import { managedTeamNames, teamListLabel, teamStandings } from "../utils/teamStandings";
-import { resendTime } from "../utils/ineligibility";
+import { ineligibilityReason, resendTime } from "../utils/ineligibility";
 
 type MaintainerSummary = {
   id: number;
@@ -1592,17 +1592,17 @@ export default function ProjectReconciliationCard({
                                 className={styles.sortButton}
                                 onClick={() => toggleSort(inviteSort, setInviteSort, "name")}
                               >
-                                {sortLabel("Maintainer Name", inviteSort, "name")}
+                                {sortLabel("MAINTAINER", inviteSort, "name")}
                               </button>
                             </th>
-                            <th>PROJECT TEAM</th>
+                            <th>CNCF PROJECT TEAM</th>
                             <th>
                               <button
                                 type="button"
                                 className={styles.sortButton}
                                 onClick={() => toggleSort(inviteSort, setInviteSort, "email")}
                               >
-                                {sortLabel("CNCF Registered Email", inviteSort, "email")}
+                                {sortLabel("CNCF REGISTERED EMAIL", inviteSort, "email")}
                               </button>
                             </th>
                             <th>
@@ -1611,7 +1611,7 @@ export default function ProjectReconciliationCard({
                                 className={styles.sortButton}
                                 onClick={() => toggleSort(inviteSort, setInviteSort, "pending")}
                               >
-                                {sortLabel("Invitation Pending", inviteSort, "pending")}
+                                {sortLabel("INVITATION PENDING", inviteSort, "pending")}
                               </button>
                             </th>
                             <th>
@@ -1620,7 +1620,7 @@ export default function ProjectReconciliationCard({
                                 className={styles.sortButton}
                                 onClick={() => toggleSort(inviteSort, setInviteSort, "sent")}
                               >
-                                {sortLabel("Invite sent on", inviteSort, "sent")}
+                                {sortLabel("SENT ON", inviteSort, "sent")}
                               </button>
                             </th>
                             <th>
@@ -1629,7 +1629,7 @@ export default function ProjectReconciliationCard({
                                 className={styles.sortButton}
                                 onClick={() => toggleSort(inviteSort, setInviteSort, "checked")}
                               >
-                                {sortLabel("Last Checked on", inviteSort, "checked")}
+                                {sortLabel("LAST CHECKED", inviteSort, "checked")}
                               </button>
                             </th>
                             <th>
@@ -1638,7 +1638,7 @@ export default function ProjectReconciliationCard({
                                 className={styles.sortButton}
                                 onClick={() => toggleSort(inviteSort, setInviteSort, "error")}
                               >
-                                {sortLabel("Invite Error", inviteSort, "error")}
+                                {sortLabel("ERROR", inviteSort, "error")}
                               </button>
                             </th>
                           </tr>
@@ -1655,11 +1655,13 @@ export default function ProjectReconciliationCard({
                                 />
                               </td>
                               <td>
-                                <Link href={`/maintainers/${maintainer.id}`}>
-                                  {maintainer.name || maintainer.github || "Unknown maintainer"}
-                                </Link>
+                                <MaintainerIdentityCard
+                                  name={maintainer.name || maintainer.github || "Unknown maintainer"}
+                                  handle={maintainer.github}
+                                  maintainerId={maintainer.id}
+                                />
                               </td>
-                              <td>{(maintainer.teams || []).join(", ")}</td>
+                              <td>{managedTeamNames(teamStandings(maintainer.teams, teams)).join(", ")}</td>
                               <td>{maintainer.email || "Email missing"}</td>
                               <td>{pending ? "Yes" : "No"}</td>
                               <td>{formatDateTime(sentAt)}</td>
@@ -1846,10 +1848,9 @@ export default function ProjectReconciliationCard({
                       <table className={styles.dataTable}>
                         <thead>
                           <tr>
-                            <th>Maintainer Name</th>
                             <th>
                               <span className={styles.columnHeaderWithAction}>
-                                GitHub
+                                MAINTAINER
                                 <CopyHandlesButton
                                   text={noEmailHandlesText}
                                   label="GitHub handles of managed-team maintainers with no email"
@@ -1859,30 +1860,36 @@ export default function ProjectReconciliationCard({
                               </span>
                             </th>
                             <th>PROJECT TEAM</th>
-                            <th>CNCF Registered Email</th>
-                            <th>Reason</th>
+                            <th>REASON FOR INELIGIBILITY</th>
                           </tr>
                         </thead>
                         <tbody>
-                          {fossaInviteIneligible.map((maintainer) => (
-                            <tr key={maintainer.id}>
-                              <td>
-                                <Link href={`/maintainers/${maintainer.id}`}>
-                                  {maintainer.name || maintainer.github || "Unknown maintainer"}
-                                </Link>
-                              </td>
-                              <td>
-                                <MaintainerIdentityCard
-                                  name={maintainer.name}
-                                  handle={maintainer.github}
-                                  maintainerId={maintainer.id}
-                                />
-                              </td>
-                              <td>{(maintainer.teams || []).join(", ")}</td>
-                              <td>{maintainer.email || "Email missing"}</td>
-                              <td>{maintainer.reason}</td>
-                            </tr>
-                          ))}
+                          {fossaInviteIneligible.map((maintainer) => {
+                            const reason = ineligibilityReason(
+                              {
+                                onManagedTeam: Boolean(maintainer.onManagedTeam),
+                                missingEmail:
+                                  maintainer.missingEmail ??
+                                  (!maintainer.email || maintainer.email === "EMAIL_MISSING"),
+                                github: maintainer.github,
+                                lastSyncAt: lfxLastSyncAt,
+                              },
+                              formatDateTime
+                            );
+                            return (
+                              <tr key={maintainer.id}>
+                                <td>
+                                  <MaintainerIdentityCard
+                                    name={maintainer.name || maintainer.github || "Unknown maintainer"}
+                                    handle={maintainer.github}
+                                    maintainerId={maintainer.id}
+                                  />
+                                </td>
+                                <td>{teamListLabel(teamStandings(maintainer.teams, teams))}</td>
+                                <td>{reason.text}</td>
+                              </tr>
+                            );
+                          })}
                         </tbody>
                       </table>
                     </div>

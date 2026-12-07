@@ -38,7 +38,7 @@ export function ineligibilityReason(input: IneligibilityInput, formatTime: (iso:
     parts.push(
       validTime(input.lastSyncAt)
         ? `No email found for this maintainer. Last LFX sync ${formatTime(input.lastSyncAt as string)}.`
-        : "No email found for this maintainer. No LFX sync has been run for this project."
+        : "No email found for this maintainer. No sync has been run from LFX for this project."
     );
   }
   if (githubMissing(input.github)) {
