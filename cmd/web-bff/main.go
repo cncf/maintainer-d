@@ -782,6 +782,10 @@ type projectDetailResponse struct {
 	DeletedAt                          *time.Time                     `json:"deletedAt,omitempty"`
 	UpdatedBy                          string                         `json:"updatedBy,omitempty"`
 	UpdatedAuditID                     *uint                          `json:"updatedAuditId,omitempty"`
+	// LFXLastSyncAt/Status come from the project's latest LFX sync audit row
+	// (succeeded or failed); absent when the project has never had one.
+	LFXLastSyncAt     *time.Time `json:"lfxLastSyncAt,omitempty"`
+	LFXLastSyncStatus string     `json:"lfxLastSyncStatus,omitempty"`
 }
 
 type dotProjectSyncStateResponse struct {
@@ -1528,6 +1532,7 @@ func (s *server) handleProject(w http.ResponseWriter, r *http.Request) {
 		UpdatedBy:                 updatedBy,
 		UpdatedAuditID:            updatedAuditID,
 	}
+	response.LFXLastSyncAt, response.LFXLastSyncStatus = s.lastProjectLFXSync(project.ID)
 
 	maintainerRef := strings.TrimSpace(project.LegacyMaintainerRef)
 	if maintainerRef != "" {
@@ -1767,7 +1772,7 @@ func (s *server) handleProjectCreate(w http.ResponseWriter, r *http.Request) {
 	// project already exists, so a failure to start the sync is logged and
 	// never fails the create; staff can re-run it from the project page.
 	syncRunID := ""
-	if run, err := s.startProjectLFXSync(project, session.Login, staffID); err != nil {
+	if run, err := s.startProjectLFXSync(project, projectLFXTriggerCreate, session.Login, staffID); err != nil {
 		s.logger.Printf("web-bff: create project %d: LFX sync not started: %v", project.ID, err)
 	} else {
 		syncRunID = run.ID

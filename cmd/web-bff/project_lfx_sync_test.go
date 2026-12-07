@@ -144,3 +144,65 @@ func TestProjectLFXSyncIsStaffOnly(t *testing.T) {
 	s, project, cookie := projectSyncTestServer(t, roleMaintainer)
 	assert.Equal(t, http.StatusForbidden, postProjectLFXSync(s, project, cookie).Code)
 }
+
+func TestProjectLFXSyncFillsFoundEmailsAndAuditsEveryStep(t *testing.T) {
+	s, project, cookie := projectSyncTestServer(t, roleStaff)
+	dbConn := s.store.DB()
+
+	alice := model.Maintainer{Name: "Alice", Email: "EMAIL_MISSING", GitHubAccount: "alice-example"}
+	bob := model.Maintainer{Name: "Bob", Email: "EMAIL_MISSING", GitHubAccount: "bob-example"}
+	require.NoError(t, dbConn.Create(&alice).Error)
+	require.NoError(t, dbConn.Create(&bob).Error)
+	linkLegacyTeam(t, dbConn, project.ID, &alice)
+	linkLegacyTeam(t, dbConn, project.ID, &bob)
+	observe := func(m model.Maintainer, email, confidence string) {
+		require.NoError(t, dbConn.Create(&model.MaintainerIdentityObservation{
+			MaintainerID: &m.ID, Source: "lfx", SourceRef: "github:" + m.GitHubAccount, SourceUserID: "u-" + m.GitHubAccount,
+			Email: email, MatchStatus: "matched", Confidence: confidence, RawPayload: "{}", ObservedAt: time.Now().UTC(),
+		}).Error)
+	}
+	observe(alice, "alice@example.org", "exact")
+	observe(bob, "bob@example.org", "weak")
+
+	rec := postProjectLFXSync(s, project, cookie)
+	require.Equal(t, http.StatusAccepted, rec.Code)
+	var created lfxEnrichmentRun
+	require.NoError(t, json.NewDecoder(rec.Body).Decode(&created))
+	require.Eventually(t, func() bool {
+		run, ok := s.lfxRuns.Get(created.ID)
+		return ok && run.Status != lfxRunRunning
+	}, 5*time.Second, 20*time.Millisecond)
+
+	var gotAlice, gotBob model.Maintainer
+	require.NoError(t, dbConn.First(&gotAlice, alice.ID).Error)
+	require.NoError(t, dbConn.First(&gotBob, bob.ID).Error)
+	assert.Equal(t, "alice@example.org", gotAlice.Email, "a confident LFX match supplies the missing email")
+	assert.Equal(t, "EMAIL_MISSING", gotBob.Email, "a weak match must not choose the email")
+
+	count := func(action string) int64 {
+		var n int64
+		require.NoError(t, dbConn.Model(&model.AuditLog{}).Where("project_id = ? AND action = ?", project.ID, action).Count(&n).Error)
+		return n
+	}
+	assert.EqualValues(t, 1, count("PROJECT_LFX_SYNC_STARTED"))
+	assert.EqualValues(t, 1, count("PROJECT_LFX_SYNC_EMAIL_FOUND"))
+	assert.EqualValues(t, 1, count("PROJECT_LFX_SYNC_FOSSA_SKIPPED"), "no FOSSA token in the test server")
+	assert.EqualValues(t, 1, count("PROJECT_LFX_SYNC_SUCCEEDED"))
+
+	var emailAudit model.AuditLog
+	require.NoError(t, dbConn.Where("action = ?", "PROJECT_LFX_SYNC_EMAIL_FOUND").First(&emailAudit).Error)
+	require.NotNil(t, emailAudit.MaintainerID)
+	assert.Equal(t, alice.ID, *emailAudit.MaintainerID)
+	assert.NotContains(t, emailAudit.Message+emailAudit.Metadata, "alice@example.org", "audit rows name the handle, not the email")
+
+	at, status := s.lastProjectLFXSync(project.ID)
+	require.NotNil(t, at)
+	assert.Equal(t, "succeeded", status)
+}
+
+func TestLastProjectLFXSyncIsEmptyForNeverSyncedProject(t *testing.T) {
+	s, project, _ := projectSyncTestServer(t, roleStaff)
+	at, status := s.lastProjectLFXSync(project.ID)
+	assert.Nil(t, at)
+	assert.Empty(t, status)
+}
