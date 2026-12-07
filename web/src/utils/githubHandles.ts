@@ -16,3 +16,14 @@ export function initialsFor(name?: string | null, handle?: string | null): strin
   if (parts.length === 1) return parts[0].slice(0, 2).toUpperCase();
   return (parts[0][0] + parts[parts.length - 1][0]).toUpperCase();
 }
+
+// handlesToClipboardText builds the text the copy buttons put on the
+// clipboard: each person's @handle, space-separated, nothing else. People
+// without a handle are left out.
+export function handlesToClipboardText(people: ReadonlyArray<{ handle?: string | null }>): string {
+  return people
+    .map((person) => normalizeHandle(person.handle))
+    .filter((handle) => handle !== "")
+    .map((handle) => `@${handle}`)
+    .join(" ");
+}
