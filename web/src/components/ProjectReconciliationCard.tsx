@@ -13,7 +13,7 @@ import styles from "./ProjectReconciliationCard.module.css";
 import ProjectDiffControl from "./ProjectDiffControl";
 import ProjectAddMaintainerModal from "./ProjectAddMaintainerModal";
 import DotProjectMaintainerFileViewer from "./DotProjectMaintainerFileViewer";
-import GitHubIdentityCard from "./GitHubIdentityCard";
+import MaintainerIdentityCard from "./MaintainerIdentityCard";
 import CopyHandlesButton from "./CopyHandlesButton";
 import { handlesToClipboardText } from "../utils/githubHandles";
 
@@ -1802,7 +1802,7 @@ export default function ProjectReconciliationCard({
                               <tr key={invite.id}>
                                 <td>{invite.email}</td>
                                 <td>
-                                  <GitHubIdentityCard
+                                  <MaintainerIdentityCard
                                     name={person?.name || invite.email}
                                     handle={person?.github}
                                     maintainerId={person?.id}
@@ -1891,7 +1891,7 @@ export default function ProjectReconciliationCard({
                                 </Link>
                               </td>
                               <td>
-                                <GitHubIdentityCard
+                                <MaintainerIdentityCard
                                   name={maintainer.name}
                                   handle={maintainer.github}
                                   maintainerId={maintainer.id}

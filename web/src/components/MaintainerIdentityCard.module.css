@@ -37,6 +37,27 @@
   line-height: 1.25;
 }
 
+.nameLink {
+  color: var(--md-link);
+  font-size: 13px;
+  font-weight: 600;
+  text-decoration: none;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.nameLink:hover,
+.nameLink:focus-visible {
+  text-decoration: underline;
+}
+
+.note {
+  color: var(--md-card-subtle);
+  font-size: 11px;
+  font-style: italic;
+}
+
 .name {
   color: var(--md-card-text-strong);
   font-size: 13px;
@@ -44,12 +65,6 @@
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
-}
-
-.links {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
 }
 
 .handle {
@@ -68,24 +83,6 @@
   color: var(--md-card-muted);
   font-size: 12px;
   font-weight: 700;
-}
-
-.githubLink {
-  display: inline-flex;
-  align-items: center;
-  color: var(--md-card-muted);
-  border-radius: 4px;
-}
-
-.githubLink:hover,
-.githubLink:focus-visible {
-  color: var(--md-card-text-strong);
-  outline: 2px solid var(--md-border-strong);
-  outline-offset: 1px;
-}
-
-.githubMark {
-  display: block;
 }
 
 .noHandle {
