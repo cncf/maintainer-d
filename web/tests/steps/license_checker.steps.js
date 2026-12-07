@@ -130,8 +130,11 @@ Given("invitations are recorded with statuses pending, accepted, expired, and er
   this.projectName = projectNames.fossaInvites;
 });
 
-Given("a registered maintainer is missing an email address", function () {
+Given("a registered maintainer is missing an email address", async function () {
   this.projectName = projectNames.fossaMissingEmail;
+  // Resolve the id now, while the staff session from the background is active:
+  // a later non-staff sign-in cannot search projects (403).
+  this.projectId = await resolveProjectId(this, this.projectName);
 });
 
 Given("the project's FOSSA team has members recorded", function () {
@@ -671,12 +674,16 @@ Then("focusing it shows a hint that nobody is missing an email", async function 
   await expect(hint).toHaveCSS("opacity", "1", { timeout: 15000 });
 });
 
+const headerPrefix = (header) =>
+  new RegExp(`^${header.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}(\\s|$)`);
+
 const tableSectionByTitle = (world, title) => sectionByHeading(world, title);
 
 Then("the CNCF FOSSA TEAM table is shown with headings", async function (table) {
   const section = tableSectionByTitle(this, "CNCF FOSSA TEAM");
   for (const header of table.raw()[0] || []) {
-    await expect(section.getByRole("columnheader", { name: header, exact: true })).toBeVisible({
+    // Sortable headers carry a direction arrow once sorted, so match the start of the name.
+    await expect(section.getByRole("columnheader", { name: headerPrefix(header) })).toBeVisible({
       timeout: 15000,
     });
   }
@@ -691,7 +698,8 @@ Then("the CNCF FOSSA TEAM table has no {string} column", async function (header)
 Then("the eligible table is shown with headings", async function (table) {
   const section = activeInvitationSection(this);
   for (const header of table.raw()[0] || []) {
-    await expect(section.getByRole("columnheader", { name: header, exact: true })).toBeVisible({
+    // Sortable headers carry a direction arrow once sorted, so match the start of the name.
+    await expect(section.getByRole("columnheader", { name: headerPrefix(header) })).toBeVisible({
       timeout: 15000,
     });
   }
