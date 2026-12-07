@@ -17,7 +17,7 @@ import MaintainerIdentityCard from "./MaintainerIdentityCard";
 import CopyHandlesButton from "./CopyHandlesButton";
 import { handlesToClipboardText } from "../utils/githubHandles";
 import { managedTeamNames, teamListLabel, teamStandings } from "../utils/teamStandings";
-import { ineligibilityReason, resendTime } from "../utils/ineligibility";
+import { canOfferRecheck, ineligibilityReason, resendTime } from "../utils/ineligibility";
 
 type MaintainerSummary = {
   id: number;
@@ -535,6 +535,29 @@ export default function ProjectReconciliationCard({
   const [maturityError, setMaturityError] = useState<string | null>(null);
   const [lfxSyncRunning, setLfxSyncRunning] = useState(false);
   const [lfxSyncError, setLfxSyncError] = useState<string | null>(null);
+  // now ticks every 30 seconds so the re-check button appears once the last
+  // sync is more than 10 minutes old, without a reload.
+  const [now, setNow] = useState(() => new Date());
+  useEffect(() => {
+    const timer = setInterval(() => setNow(new Date()), 30_000);
+    return () => clearInterval(timer);
+  }, []);
+  // runLfxSync is the one handler behind the header LFX SYNC button and the
+  // re-check button on a no-email reason, sharing the running and error state.
+  const runLfxSync = useCallback(async () => {
+    if (!onRunLfxSync) {
+      return;
+    }
+    setLfxSyncRunning(true);
+    setLfxSyncError(null);
+    try {
+      await onRunLfxSync();
+    } catch (err) {
+      setLfxSyncError(err instanceof Error ? err.message : "LFX Sync failed");
+    } finally {
+      setLfxSyncRunning(false);
+    }
+  }, [onRunLfxSync]);
   const [fossaInvites, setFossaInvites] = useState<FossaInviteSummary[]>([]);
   const [fossaInviteStatus, setFossaInviteStatus] = useState<"idle" | "loading" | "ready">("idle");
   const [fossaInviteError, setFossaInviteError] = useState<string | null>(null);
@@ -1886,7 +1909,28 @@ export default function ProjectReconciliationCard({
                                   />
                                 </td>
                                 <td>{teamListLabel(teamStandings(maintainer.teams, teams))}</td>
-                                <td>{reason.text}</td>
+                                <td>
+                                  {reason.text}
+                                  {reason.noEmailOnManagedTeam &&
+                                  canOfferRecheck({
+                                    isStaff: canEdit && Boolean(onRunLfxSync),
+                                    syncRunning: lfxSyncRunning,
+                                    lastSyncAt: lfxLastSyncAt,
+                                    now,
+                                  }) ? (
+                                    <button
+                                      type="button"
+                                      className={styles.inviteAction}
+                                      data-testid="recheck-lfx-sync"
+                                      onClick={runLfxSync}
+                                    >
+                                      Re-check LFX
+                                    </button>
+                                  ) : null}
+                                  {reason.noEmailOnManagedTeam && lfxSyncError ? (
+                                    <div className={styles.inviteError}>{lfxSyncError}</div>
+                                  ) : null}
+                                </td>
                               </tr>
                             );
                           })}
@@ -1998,17 +2042,7 @@ export default function ProjectReconciliationCard({
                   className={styles.transitionButton}
                   type="button"
                   disabled={lfxSyncRunning}
-                  onClick={async () => {
-                    setLfxSyncRunning(true);
-                    setLfxSyncError(null);
-                    try {
-                      await onRunLfxSync();
-                    } catch (err) {
-                      setLfxSyncError(err instanceof Error ? err.message : "LFX Sync failed");
-                    } finally {
-                      setLfxSyncRunning(false);
-                    }
-                  }}
+                  onClick={runLfxSync}
                 >
                   {lfxSyncRunning ? "SYNCING…" : "LFX SYNC"}
                 </button>
