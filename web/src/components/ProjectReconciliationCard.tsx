@@ -70,6 +70,8 @@ type FossaInviteIneligibleSummary = {
   email: string;
   reason: string;
   teams: string[];
+  missingEmail?: boolean;
+  onManagedTeam?: boolean;
 };
 
 type FossaInviteCandidateSummary = {
@@ -804,6 +806,19 @@ export default function ProjectReconciliationCard({
   const pendingInviteHandlesText = useMemo(
     () => handlesToClipboardText(pendingInvites.map((invite) => ({ handle: invitePerson(invite)?.github }))),
     [invitePerson, pendingInvites]
+  );
+
+  // Managed-team maintainers whose record still has no email (after any LFX
+  // sync) and who have a GitHub handle: the people to tell, on the onboarding
+  // issue, that no email was found in their LFX profile.
+  const noEmailHandlesText = useMemo(
+    () =>
+      handlesToClipboardText(
+        fossaInviteIneligible
+          .filter((person) => person.missingEmail && person.onManagedTeam)
+          .map((person) => ({ handle: person.github }))
+      ),
+    [fossaInviteIneligible]
   );
 
   const bffBaseUrl = useMemo(() => {
@@ -1851,7 +1866,17 @@ export default function ProjectReconciliationCard({
                         <thead>
                           <tr>
                             <th>Maintainer Name</th>
-                            <th>GitHub</th>
+                            <th>
+                              <span className={styles.columnHeaderWithAction}>
+                                GitHub
+                                <CopyHandlesButton
+                                  text={noEmailHandlesText}
+                                  label="GitHub handles of managed-team maintainers with no email"
+                                  emptyHint="No managed-team maintainers with a GitHub handle are missing an email."
+                                  testId="copy-no-email-handles"
+                                />
+                              </span>
+                            </th>
                             <th>PROJECT TEAM</th>
                             <th>CNCF Registered Email</th>
                             <th>Reason</th>
@@ -1865,7 +1890,13 @@ export default function ProjectReconciliationCard({
                                   {maintainer.name || maintainer.github || "Unknown maintainer"}
                                 </Link>
                               </td>
-                              <td>{maintainer.github || "GitHub missing"}</td>
+                              <td>
+                                <GitHubIdentityCard
+                                  name={maintainer.name}
+                                  handle={maintainer.github}
+                                  maintainerId={maintainer.id}
+                                />
+                              </td>
                               <td>{(maintainer.teams || []).join(", ")}</td>
                               <td>{maintainer.email || "Email missing"}</td>
                               <td>{maintainer.reason}</td>
