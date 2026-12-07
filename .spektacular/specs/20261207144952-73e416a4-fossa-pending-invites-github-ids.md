@@ -12,15 +12,15 @@ After sending FOSSA invitations to a project's maintainers, staff need to tell t
 
 ## Requirements
 
-- [ ] **Who each invitation is for.**
+- [x] **Who each invitation is for.**
   The pending-invitations table has a GitHub column showing, for each invitation, the maintainer's photo, real name and `@handle`, linking to that maintainer's page.
-- [ ] **Copy the invited list.**
+- [x] **Copy the invited list.**
   A button at the top of that column copies every row's `@handle` as one space-separated list, and nothing else (no names, emails or other text). It confirms that the copy happened. A row whose maintainer has no GitHub handle is left out.
-- [ ] **Who has no email.**
+- [x] **Who has no email.**
   The "Maintainers ineligible for invitation" table shows the same photo, name and `@handle` for each maintainer, with the handle linking to that maintainer's page.
-- [ ] **Copy the no-email list.**
+- [x] **Copy the no-email list.**
   A button at the top of that table's GitHub column copies, as a space-separated list of `@handle`s, only maintainers who are on a managed team and whose record has no email, even after an LFX sync. Maintainers ineligible for any other reason, and maintainers with no GitHub handle, are left out.
-- [ ] **Consistent identity display.**
+- [x] **Consistent identity display.**
   A maintainer's photo, name and handle look and behave the same wherever they are shown, and the photo falls back to the person's initials when GitHub has none.
 
 ## Constraints
@@ -32,23 +32,23 @@ After sending FOSSA invitations to a project's maintainers, staff need to tell t
 
 ## Acceptance Criteria
 
-- [ ] **Column shown.**
+- [x] **Column shown.**
   With open invitations on a project, the pending-invitations table shows a GitHub column with each person's photo, name and `@handle`, and the handle links to that maintainer's page.
-- [ ] **Invited list copy.**
+- [x] **Invited list copy.**
   Clicking the button at the top of that column and then pasting yields `@alice @bob @carol`: one `@handle` per row, in table order, and nothing else. The page shows that the copy happened.
-- [ ] **Matches the table.**
+- [x] **Matches the table.**
   The copied list always reflects what the table currently shows, for example after an invitation is removed or the page is refreshed.
-- [ ] **Ineligible table display.**
+- [x] **Ineligible table display.**
   The "Maintainers ineligible for invitation" table shows each person's photo, name and `@handle`, and the handle links to that maintainer's page.
-- [ ] **No-email list copy.**
+- [x] **No-email list copy.**
   Clicking the button on the ineligible table and pasting yields only the handles of managed-team maintainers whose reason is a missing email. A maintainer ineligible because they are not on a managed team does not appear, and neither does a maintainer who has an email.
-- [ ] **Empty case.**
+- [x] **Empty case.**
   When a list has nobody in it, its button is disabled, and a hint saying there is nobody to copy shows on hover or focus.
-- [ ] **No photo case.**
+- [x] **No photo case.**
   A person without a GitHub photo shows their initials in place of the photo.
 - [ ] **Themes.**
   The card, the buttons and their confirmation and hint messages are legible in both light and dark themes.
-- [ ] **Nothing posted.**
+- [x] **Nothing posted.**
   Using either button leaves the onboarding issue unchanged.
 
 ## Technical Approach
