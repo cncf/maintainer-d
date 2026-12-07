@@ -13,6 +13,9 @@ import styles from "./ProjectReconciliationCard.module.css";
 import ProjectDiffControl from "./ProjectDiffControl";
 import ProjectAddMaintainerModal from "./ProjectAddMaintainerModal";
 import DotProjectMaintainerFileViewer from "./DotProjectMaintainerFileViewer";
+import GitHubIdentityCard from "./GitHubIdentityCard";
+import CopyHandlesButton from "./CopyHandlesButton";
+import { handlesToClipboardText } from "../utils/githubHandles";
 
 type MaintainerSummary = {
   id: number;
@@ -67,6 +70,8 @@ type FossaInviteIneligibleSummary = {
   email: string;
   reason: string;
   teams: string[];
+  missingEmail?: boolean;
+  onManagedTeam?: boolean;
 };
 
 type FossaInviteCandidateSummary = {
@@ -776,6 +781,44 @@ export default function ProjectReconciliationCard({
       return teamsForInvite.join(", ");
     },
     [projectTeamsByEmail, projectTeamsByMaintainerId]
+  );
+
+  // invitePerson resolves an invitation to the person it was sent to, from the
+  // lists this page already holds: by maintainer id first, then by email.
+  const invitePerson = useCallback(
+    (invite: FossaInviteSummary) => {
+      const everyone: { id: number; name: string; github: string; email?: string }[] = [
+        ...fossaTeamMembers,
+        ...fossaInviteIneligible,
+        ...fossaInviteCandidates,
+        ...maintainers,
+      ];
+      if (invite.maintainerId) {
+        const byId = everyone.find((person) => person.id === invite.maintainerId && person.github);
+        if (byId) return byId;
+      }
+      const email = invite.email.trim().toLowerCase();
+      return email ? everyone.find((person) => (person.email || "").trim().toLowerCase() === email) : undefined;
+    },
+    [fossaInviteCandidates, fossaInviteIneligible, fossaTeamMembers, maintainers]
+  );
+
+  const pendingInviteHandlesText = useMemo(
+    () => handlesToClipboardText(pendingInvites.map((invite) => ({ handle: invitePerson(invite)?.github }))),
+    [invitePerson, pendingInvites]
+  );
+
+  // Managed-team maintainers whose record still has no email (after any LFX
+  // sync) and who have a GitHub handle: the people to tell, on the onboarding
+  // issue, that no email was found in their LFX profile.
+  const noEmailHandlesText = useMemo(
+    () =>
+      handlesToClipboardText(
+        fossaInviteIneligible
+          .filter((person) => person.missingEmail && person.onManagedTeam)
+          .map((person) => ({ handle: person.github }))
+      ),
+    [fossaInviteIneligible]
   );
 
   const bffBaseUrl = useMemo(() => {
@@ -1714,6 +1757,17 @@ export default function ProjectReconciliationCard({
                       <thead>
                         <tr>
                           <th>Maintainer Email</th>
+                          <th>
+                            <span className={styles.columnHeaderWithAction}>
+                              GitHub
+                              <CopyHandlesButton
+                                text={pendingInviteHandlesText}
+                                label="GitHub handles of every pending invitation"
+                                emptyHint="No pending invitations with a GitHub handle to copy."
+                                testId="copy-pending-invite-handles"
+                              />
+                            </span>
+                          </th>
                           <th>FOSSA TEAM</th>
                           <th>PROJECT TEAM</th>
                           <th>Status</th>
@@ -1726,13 +1780,13 @@ export default function ProjectReconciliationCard({
                       <tbody>
                         {fossaInviteStatus === "loading" ? (
                           <tr>
-                            <td colSpan={8} className={styles.tableEmpty}>
+                            <td colSpan={9} className={styles.tableEmpty}>
                               Loading invites…
                             </td>
                           </tr>
                         ) : pendingInvites.length === 0 ? (
                           <tr>
-                            <td colSpan={8} className={styles.tableEmpty}>
+                            <td colSpan={9} className={styles.tableEmpty}>
                               No pending FOSSA invites.
                             </td>
                           </tr>
@@ -1743,9 +1797,17 @@ export default function ProjectReconciliationCard({
                               sentAt && !Number.isNaN(new Date(sentAt).getTime())
                                 ? new Date(new Date(sentAt).getTime() + 72 * 60 * 60 * 1000).toISOString()
                                 : null;
+                            const person = invitePerson(invite);
                             return (
                               <tr key={invite.id}>
                                 <td>{invite.email}</td>
+                                <td>
+                                  <GitHubIdentityCard
+                                    name={person?.name || invite.email}
+                                    handle={person?.github}
+                                    maintainerId={person?.id}
+                                  />
+                                </td>
                                 <td>{invite.fossaTeamName || "FOSSA"}</td>
                                 <td>{inviteProjectTeams(invite)}</td>
                                 <td>{inviteStatusLabel(invite)}</td>
@@ -1804,7 +1866,17 @@ export default function ProjectReconciliationCard({
                         <thead>
                           <tr>
                             <th>Maintainer Name</th>
-                            <th>GitHub</th>
+                            <th>
+                              <span className={styles.columnHeaderWithAction}>
+                                GitHub
+                                <CopyHandlesButton
+                                  text={noEmailHandlesText}
+                                  label="GitHub handles of managed-team maintainers with no email"
+                                  emptyHint="No managed-team maintainers with a GitHub handle are missing an email."
+                                  testId="copy-no-email-handles"
+                                />
+                              </span>
+                            </th>
                             <th>PROJECT TEAM</th>
                             <th>CNCF Registered Email</th>
                             <th>Reason</th>
@@ -1818,7 +1890,13 @@ export default function ProjectReconciliationCard({
                                   {maintainer.name || maintainer.github || "Unknown maintainer"}
                                 </Link>
                               </td>
-                              <td>{maintainer.github || "GitHub missing"}</td>
+                              <td>
+                                <GitHubIdentityCard
+                                  name={maintainer.name}
+                                  handle={maintainer.github}
+                                  maintainerId={maintainer.id}
+                                />
+                              </td>
                               <td>{(maintainer.teams || []).join(", ")}</td>
                               <td>{maintainer.email || "Email missing"}</td>
                               <td>{maintainer.reason}</td>

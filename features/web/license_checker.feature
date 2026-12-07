@@ -195,7 +195,7 @@ Feature: License checker project section
     When I send invites
     Then invitations are sent to the selected maintainers
     And the PENDING INVITATIONS table is shown with headings
-      | Maintainer Email | FOSSA TEAM | PROJECT TEAM | Status | Invite sent on | Estimated time of expiry | Last Checked | Error |
+      | Maintainer Email | GitHub | FOSSA TEAM | PROJECT TEAM | Status | Invite sent on | Estimated time of expiry | Last Checked | Error |
 
   # Runs after the scenario above, which invites the first eligible maintainer
   # (Alex Example): it does not depend on Alex being eligible or not.
@@ -220,3 +220,36 @@ Feature: License checker project section
     And the audit log records a FOSSA add-user event
     And expired invitations are re-issued
     And pending invitations can be deleted to remove the invitation from FOSSA and maintainer-d
+
+  Scenario: Pending invitations show who was invited by GitHub identity
+    Given an invitation is recorded as pending
+    When I open the project page
+    And I open the SERVICES / LICENSE CHECKER section
+    Then the PENDING INVITATIONS table shows "Jun Example" with the handle "@jun-example"
+    And the handle "@jun-example" in the PENDING INVITATIONS table links to the maintainer's record
+    And the GitHub icon for "Jun Example" in the PENDING INVITATIONS table links to "https://github.com/jun-example"
+
+  Scenario: Staff can copy the GitHub handles of everyone with a pending invitation
+    Given an invitation is recorded as pending
+    When I open the project page
+    And I open the SERVICES / LICENSE CHECKER section
+    And I click the copy button in the GitHub column of the PENDING INVITATIONS table
+    Then the clipboard holds exactly the handles shown in the PENDING INVITATIONS table, space-separated
+    And the clipboard text includes "@jun-example"
+    And the copy button shows a copied confirmation
+
+  Scenario: Staff can copy the GitHub handles of managed-team maintainers with no email
+    Given a registered maintainer is missing an email address
+    When I open the project page
+    And I open the SERVICES / LICENSE CHECKER section
+    Then the NOT ELIGIBLE FOR INVITES table is shown with headings
+      | Maintainer Name | GitHub | PROJECT TEAM | CNCF Registered Email | Reason |
+    And the NOT ELIGIBLE FOR INVITES table shows "Sam NoEmail" with the handle "@sam-noemail"
+    When I click the copy button in the GitHub column of the NOT ELIGIBLE FOR INVITES table
+    Then the clipboard holds exactly "@sam-noemail"
+
+  Scenario: The no-email copy button is disabled when nobody qualifies
+    Given the project's maintainers are on managed and unmanaged project teams
+    When I open the SERVICES / LICENSE CHECKER section
+    Then the copy button in the GitHub column of the NOT ELIGIBLE FOR INVITES table is disabled
+    And focusing it shows a hint that nobody is missing an email
