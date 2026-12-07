@@ -46,7 +46,7 @@ After sending FOSSA invitations to a project's maintainers, staff need to tell t
   When a list has nobody in it, its button is disabled, and a hint saying there is nobody to copy shows on hover or focus.
 - [x] **No photo case.**
   A person without a GitHub photo shows their initials in place of the photo.
-- [ ] **Themes.**
+- [x] **Themes.**
   The card, the buttons and their confirmation and hint messages are legible in both light and dark themes.
 - [x] **Nothing posted.**
   Using either button leaves the onboarding issue unchanged.

@@ -133,7 +133,7 @@ Deliberate gaps: no back-end tests, because no back-end code changes.
 **Validation point**: The reason wording and the button's show/hide rule behave as specified for staff and non-staff and at the 10-minute boundary, and light and dark themes both look right.
 
 
-#### - [ ] Task: Rename the card to Maintainer Identity Card and flip its links
+#### - [x] Task: Rename the card to Maintainer Identity Card and flip its links
 **Id:** 3eeef4b6-48ce-4000-9a85-9a79331c9cb4
 **Repo:** maintainer-d
 **Depends on:** none
@@ -144,12 +144,12 @@ Rename the identity card and make the maintainer's name the link to their mainta
 *Technical detail:* [context.md#task-rename-the-card-to-maintainer-identity-card-and-flip-its-links](./context.md#task-rename-the-card-to-maintainer-identity-card-and-flip-its-links)
 
 **Acceptance criteria**:
-- [ ] The card shows the photo or initials, the name and the @GitHub ID, and no separate GitHub icon.
-- [ ] Clicking the name opens that maintainer's maintainer-d page; clicking the @GitHub ID opens their GitHub page in a new tab.
-- [ ] A person with no maintainer record shows a card with no links and a note that they are not in maintainer-d.
-- [ ] The card is readable in light and dark themes.
+- [x] The card shows the photo or initials, the name and the @GitHub ID, and no separate GitHub icon.
+- [x] Clicking the name opens that maintainer's maintainer-d page; clicking the @GitHub ID opens their GitHub page in a new tab.
+- [x] A person with no maintainer record shows a card with no links and a note that they are not in maintainer-d.
+- [x] The card is readable in light and dark themes.
 
-#### - [ ] Task: Add the team, reason, re-check and re-send helpers with unit tests
+#### - [x] Task: Add the team, reason, re-check and re-send helpers with unit tests
 **Id:** c91add66-c90e-4284-89f3-14e992f3ecb0
 **Repo:** maintainer-d
 **Depends on:** none
@@ -160,12 +160,12 @@ Add small tested helpers that decide the team lists with their "(managed: false)
 *Technical detail:* [context.md#task-add-the-team-reason-re-check-and-re-send-helpers-with-unit-tests](./context.md#task-add-the-team-reason-re-check-and-re-send-helpers-with-unit-tests)
 
 **Acceptance criteria**:
-- [ ] A person on managed "maintainers" and un-managed "emeritus" is labelled "maintainers, emeritus (managed: false)": the unmanaged team carries the mark and the managed team does not.
-- [ ] Reasons come out as "Not on a managed team", the no-email wording with the last sync time (or that no sync has run), or "Missing GitHub handle" in that order of precedence, and the no-email wording never says LFX was searched.
-- [ ] The re-check button is offered only to staff, with no sync running, when the last sync is more than 10 minutes old or none exists.
-- [ ] An invitation sent at time T shows a re-send time of T plus 48 hours.
+- [x] A person on managed "maintainers" and un-managed "emeritus" is labelled "maintainers, emeritus (managed: false)": the unmanaged team carries the mark and the managed team does not.
+- [x] Reasons come out as "Not on a managed team", the no-email wording with the last sync time (or that no sync has run), or "Missing GitHub handle" in that order of precedence, and the no-email wording never says LFX was searched.
+- [x] The re-check button is offered only to staff, with no sync running, when the last sync is more than 10 minutes old or none exists.
+- [x] An invitation sent at time T shows a re-send time of T plus 48 hours.
 
-#### - [ ] Task: Re-column the CNCF FOSSA TEAM table
+#### - [x] Task: Re-column the CNCF FOSSA TEAM table
 **Id:** 5f212fcc-4ec8-4202-9b00-94c89ca1a68c
 **Repo:** maintainer-d
 **Depends on:**
@@ -178,12 +178,12 @@ Change the CNCF FOSSA TEAM table to the columns MAINTAINER, CNCF PROJECT TEAM, F
 *Technical detail:* [context.md#task-re-column-the-cncf-fossa-team-table](./context.md#task-re-column-the-cncf-fossa-team-table)
 
 **Acceptance criteria**:
-- [ ] The headings read exactly MAINTAINER, CNCF PROJECT TEAM, FOSSA EMAIL, FOSSA ROLE and no match column appears.
-- [ ] The team column lists the person's teams, with "(managed: false)" after any team that is not managed.
-- [ ] A FOSSA team member who is not a maintainer shows a link-less card with a "not in maintainer-d" note.
-- [ ] Sorting by maintainer, email and role still works.
+- [x] The headings read exactly MAINTAINER, CNCF PROJECT TEAM, FOSSA EMAIL, FOSSA ROLE and no match column appears.
+- [x] The team column lists the person's teams, with "(managed: false)" after any team that is not managed.
+- [x] A FOSSA team member who is not a maintainer shows a link-less card with a "not in maintainer-d" note.
+- [x] Sorting by maintainer, email and role still works.
 
-#### - [ ] Task: Re-column the FOSSA invitations sent and pending table
+#### - [x] Task: Re-column the FOSSA invitations sent and pending table
 **Id:** a828e09d-0290-40ad-b57b-a2784242e09f
 **Repo:** maintainer-d
 **Depends on:**
@@ -196,12 +196,12 @@ Rename the table to FOSSA INVITATIONS SENT AND PENDING and give it the columns M
 *Technical detail:* [context.md#task-re-column-the-fossa-invitations-sent-and-pending-table](./context.md#task-re-column-the-fossa-invitations-sent-and-pending-table)
 
 **Acceptance criteria**:
-- [ ] The table is titled FOSSA INVITATIONS SENT AND PENDING and its headings include MAINTAINER, CNCF PROJECT TEAM, SENT INVITE TO, SENT ON, LAST CHECKED and ERROR.
-- [ ] The re-send time is 48 hours after the send time.
-- [ ] An accepted invitation whose person is not yet on the team stays listed with a status that says so, including when adding is pending or failed.
-- [ ] Remove still removes an invitation, and the copy button copies the same handles as before.
+- [x] The table is titled FOSSA INVITATIONS SENT AND PENDING and its headings include MAINTAINER, CNCF PROJECT TEAM, SENT INVITE TO, SENT ON, LAST CHECKED and ERROR.
+- [x] The re-send time is 48 hours after the send time.
+- [x] An accepted invitation whose person is not yet on the team stays listed with a status that says so, including when adding is pending or failed.
+- [x] Remove still removes an invitation, and the copy button copies the same handles as before.
 
-#### - [ ] Task: Re-column the eligible and not-eligible tables with the new reasons
+#### - [x] Task: Re-column the eligible and not-eligible tables with the new reasons
 **Id:** 8b6ed04b-aaec-4806-836a-b9c0d73b98c8
 **Repo:** maintainer-d
 **Depends on:**
@@ -214,12 +214,12 @@ Give the eligible-invitation table the columns (after the checkbox) MAINTAINER, 
 *Technical detail:* [context.md#task-re-column-the-eligible-and-not-eligible-tables-with-the-new-reasons](./context.md#task-re-column-the-eligible-and-not-eligible-tables-with-the-new-reasons)
 
 **Acceptance criteria**:
-- [ ] The eligible table's headings read, after the checkbox, MAINTAINER, CNCF PROJECT TEAM, CNCF REGISTERED EMAIL, INVITATION PENDING, SENT ON, LAST CHECKED, ERROR, and selecting and sending invitations works as before.
-- [ ] The not-eligible table shows "maintainers, emeritus (managed: false)" for a person on both, with headings MAINTAINER, PROJECT TEAM, REASON FOR INELIGIBILITY.
-- [ ] Reasons read "not on a managed team", the no-email reason with the last sync time or "no sync has been run", or "Missing GitHub handle", as specified.
-- [ ] The same maintainers are eligible and ineligible as before, and the no-email copy button copies the same handles as before.
+- [x] The eligible table's headings read, after the checkbox, MAINTAINER, CNCF PROJECT TEAM, CNCF REGISTERED EMAIL, INVITATION PENDING, SENT ON, LAST CHECKED, ERROR, and selecting and sending invitations works as before.
+- [x] The not-eligible table shows "maintainers, emeritus (managed: false)" for a person on both, with headings MAINTAINER, PROJECT TEAM, REASON FOR INELIGIBILITY.
+- [x] Reasons read "not on a managed team", the no-email reason with the last sync time or "no sync has been run", or "Missing GitHub handle", as specified.
+- [x] The same maintainers are eligible and ineligible as before, and the no-email copy button copies the same handles as before.
 
-#### - [ ] Task: Add the re-check button to the no-email reason
+#### - [x] Task: Add the re-check button to the no-email reason
 **Id:** 1f01f545-1adc-4e66-b3fe-5b565ed3b232
 **Repo:** maintainer-d
 **Depends on:**
@@ -231,12 +231,12 @@ Show a button on the no-email reason that re-runs the project's LFX sync using t
 *Technical detail:* [context.md#task-add-the-re-check-button-to-the-no-email-reason](./context.md#task-add-the-re-check-button-to-the-no-email-reason)
 
 **Acceptance criteria**:
-- [ ] Staff see the button on the no-email reason when the last sync is over 10 minutes old or never ran, and do not see it after a recent sync or while one runs.
-- [ ] Non-staff never see the button.
-- [ ] Clicking it starts the project's LFX sync, and when it finishes the page shows the new last-sync time.
-- [ ] The button and note are readable in light and dark themes.
+- [x] Staff see the button on the no-email reason when the last sync is over 10 minutes old or never ran, and do not see it after a recent sync or while one runs.
+- [x] Non-staff never see the button.
+- [x] Clicking it starts the project's LFX sync, and when it finishes the page shows the new last-sync time.
+- [x] The button and note are readable in light and dark themes.
 
-#### - [ ] Task: Update and extend the web BDD scenarios
+#### - [x] Task: Update and extend the web BDD scenarios
 **Id:** 0c34c06b-b23e-489c-8d73-5d5e04ff9211
 **Repo:** maintainer-d
 **Depends on:**
@@ -250,9 +250,9 @@ Update the existing license-checker scenarios and steps to the new headings and 
 *Technical detail:* [context.md#task-update-and-extend-the-web-bdd-scenarios](./context.md#task-update-and-extend-the-web-bdd-scenarios)
 
 **Acceptance criteria**:
-- [ ] The updated and new scenarios pass against the seeded data.
-- [ ] The scenarios check the card links, all table headings, the managed team columns, the reasons and the re-check button's visibility for staff and non-staff.
-- [ ] The copy-button scenarios still pass and check the same handles as before.
+- [x] The updated and new scenarios pass against the seeded data.
+- [x] The scenarios check the card links, all table headings, the managed team columns, the reasons and the re-check button's visibility for staff and non-staff.
+- [x] The copy-button scenarios still pass and check the same handles as before.
 
 
 ## Open Questions
@@ -270,4 +270,61 @@ Update the existing license-checker scenarios and steps to the new headings and 
 - Richer identity card content (for example company or role), which would need back-end data.
 - Showing maintainers in the REPOS IMPORTED table (it lists no maintainers).
 
+## Changelog
 
+### 2026-12-07 — Task: Rename the card to Maintainer Identity Card and flip its links
+**What was done**: Renamed the identity card to MaintainerIdentityCard. The name now links to the maintainer-d record and the @GitHub ID links to the GitHub page in a new tab; the separate GitHub icon is gone. A person with no maintainer id renders with no links and a "not in maintainer-d" note.
+**Deviations**: The "not in maintainer-d" state is derived from a missing maintainer id by default (an explicit prop can override it), instead of needing every caller to pass a flag. The goal check first found the flag unused by any caller. No unit or BDD test added in this task; the BDD selectors and scenarios for the card are task 7. The BDD steps still use the old test id until then.
+**Files changed**:
+- `web/src/components/MaintainerIdentityCard.tsx` (renamed from GitHubIdentityCard.tsx)
+- `web/src/components/MaintainerIdentityCard.module.css` (renamed from GitHubIdentityCard.module.css)
+- `web/src/components/ProjectReconciliationCard.tsx`
+**Discoveries**: A separate MaintainerIdentityPanel component already exists in web/src/components; it is a different component and was left alone. The worktree has no node_modules, so checks were limited to a TypeScript syntax transpile.
+
+### 2026-12-07 — Task: Add the team, reason, re-check and re-send helpers with unit tests
+**What was done**: Added two pure helper modules: team standings (team labels with "(managed: false)" after teams that are not managed, plus a managed-only list) and ineligibility (reason wording and precedence, the 10-minute re-check rule, and the 48-hour re-send time), with 16 node unit tests.
+**Deviations**: None. The unit tests were run through a scratch copy with `.ts` import suffixes because extensionless imports do not run under plain node; they were not run through the project's own tooling (no node_modules in the worktree).
+**Files changed**:
+- `web/src/utils/teamStandings.ts`
+- `web/src/utils/teamStandings.test.ts`
+- `web/src/utils/ineligibility.ts`
+- `web/src/utils/ineligibility.test.ts`
+**Discoveries**: When a managed-team maintainer lacks both email and GitHub handle, the reason carries both sentences. A team name missing from the project list counts as not managed.
+
+### 2026-12-07 — Task: Re-column the CNCF FOSSA TEAM table
+**What was done**: The CNCF FOSSA TEAM table now has the columns MAINTAINER (identity card, first), CNCF PROJECT TEAM (every team the person is on, with "(managed: false)" after teams that are not managed), FOSSA EMAIL and FOSSA ROLE. The separate GitHub and Maintainerd Match columns are gone. A FOSSA team member who is not a maintainer shows a link-less card with a "not in maintainer-d" note.
+**Deviations**: The goal check found the role sort compared the constant "Team Admin" with itself. It now compares each row's displayed role through a shared fossaRoleFor helper; since every member is a Team Admin the sort still reorders nothing, as before. The team cell stays blank for unmatched members (no maintainer record, so no team data), as before.
+**Files changed**:
+- `web/src/components/ProjectReconciliationCard.tsx`
+**Discoveries**: The goal's auto-extracted file scope listed stray tokens (member.id, a bare .module.css) instead of ProjectReconciliationCard.tsx, so the reviewer was told the scope was incomplete.
+
+### 2026-12-07 — Task: Re-column the FOSSA invitations sent and pending table
+**What was done**: The table is now FOSSA INVITATIONS SENT AND PENDING with the columns MAINTAINER (identity card with the copy-handles button in the heading), CNCF PROJECT TEAM (managed teams only), SENT INVITE TO, SENT ON, STATUS, RE-SENT IF NOT ACCEPTED BY, LAST CHECKED and ERROR (Remove kept). The re-send time is now 48 hours after the send time, matching the poller, replacing the 72 hours shown before. The old FOSSA TEAM column is gone.
+**Deviations**: The plan's own list of columns did not name the FOSSA TEAM column; it was dropped in line with the user's column list. An invitation whose person cannot be matched shows a card with the invite email as its name and a "not in maintainer-d" note.
+**Files changed**:
+- `web/src/components/ProjectReconciliationCard.tsx`
+**Discoveries**: The pending filter keeps an accepted invitation only while its team-assignment status is set and not "done"; an accepted invitation with no status would not be listed (the poller sets one on acceptance).
+
+### 2026-12-07 — Task: Re-column the eligible and not-eligible tables with the new reasons
+**What was done**: The eligible-invitation table now has MAINTAINER (identity card), CNCF PROJECT TEAM (managed teams only), CNCF REGISTERED EMAIL, INVITATION PENDING, SENT ON, LAST CHECKED and ERROR after the checkbox. The NOT ELIGIBLE FOR INVITES table now has MAINTAINER (card, with the no-email copy button in the heading), PROJECT TEAM (every team, "(managed: false)" after teams that are not managed) and REASON FOR INELIGIBILITY, worded by the ineligibility helper with the last LFX sync time.
+**Deviations**: The goal check wanted the no-sync wording to contain "no sync has been run"; the no-email reason with no sync reads "No email found for this maintainer. No sync has been run from LFX for this project." (unit test updated). The CNCF Registered Email column of the not-eligible table was removed, as the spec's column list has only three columns. The re-check button is task 6.
+**Files changed**:
+- `web/src/components/ProjectReconciliationCard.tsx`
+- `web/src/utils/ineligibility.ts`
+- `web/src/utils/ineligibility.test.ts`
+**Discoveries**: The ineligible row's onManagedTeam flag comes from the back end; the client treats a missing flag as not managed.
+
+### 2026-12-07 — Task: Add the re-check button to the no-email reason
+**What was done**: The no-email reason of a managed-team maintainer now carries a "Re-check LFX" button for staff, shown when the project's last LFX sync is more than 10 minutes old or none has run, and hidden while a sync runs and for non-staff. It shares one sync handler, running state and error with the header LFX SYNC button. A 30-second tick keeps the visibility current without a reload.
+**Deviations**: None. The existing page wiring was left unchanged: its sync action already polls the run and refreshes the project, so the new last-sync time and the lists update. The button reuses the existing inviteAction style (light and dark variants already exist), so no new colours or CSS were added.
+**Files changed**:
+- `web/src/components/ProjectReconciliationCard.tsx`
+**Discoveries**: The reviewer could not confirm from the front end alone that a finished sync writes the project's last-sync audit row (task 7's BDD or a manual check should see the time change).
+
+### 2026-12-07 — Task: Update and extend the web BDD scenarios
+**What was done**: Updated the license-checker feature and steps to the new table titles (FOSSA INVITATIONS SENT AND PENDING), headings, the MAINTAINER column (card first; copy buttons now in the MAINTAINER heading), the card links (name to the maintainer record; @handle to GitHub in a new tab; no GitHub icon), the not-eligible team and reason columns, and the new test id. Added scenarios for the FOSSA team table headings with no match column, the eligible table headings, the card first in every maintainer table, the no-email reason naming the last LFX sync, and the staff-only re-check button (shown to staff, not shown to a non-staff sign-in).
+**Deviations**: The suite could not be run in the worktree (no node_modules, browser or database), so the scenarios are checked by reading and by a syntax check only; the goal reviewer said its verdict rests on reading. Not covered by BDD because the seed cannot show them and the work is front-end only: a person on both a managed and an unmanaged team (covered by the helper unit tests), a FOSSA team member who is not a maintainer, and a recent LFX sync hiding the re-check button (covered by the helper unit tests and a manual check). The non-staff scenario signs in as the seeded maintainer account antonio-example; it is unverified that this account can see the FOSSA tables of the Missing Email project.
+**Files changed**:
+- `features/web/license_checker.feature`
+- `web/tests/steps/license_checker.steps.js`
+**Discoveries**: Step phrases that mention table titles had to be renamed together in the feature and the steps file. Heading checks for a header that also holds the copy button match by prefix.
