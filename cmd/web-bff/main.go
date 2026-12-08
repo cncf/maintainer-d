@@ -115,6 +115,8 @@ type server struct {
 	fetchIssues                 func(ctx context.Context) ([]onboardingIssueSummary, error)
 	enrichIssues                func(ctx context.Context, issues []onboardingIssueSummary) []onboardingIssueSummary
 	fetchIssueStatus            func(ctx context.Context, owner, repo string, number int) (onboardingIssueStatus, error)
+	isLegacyRollCall            func(ctx context.Context, projectName string) bool
+	holdouts                    holdoutCache
 	createDotProjectPullRequest func(ctx context.Context, input dotProjectPullRequestInput, githubToken string) (*dotProjectPullRequestResponse, error)
 	githubClient                func(ctx context.Context, token string) *github.Client
 	lfxRuns                     *lfxEnrichmentRunStore
@@ -326,6 +328,11 @@ func main() {
 		}
 		s.enrichIssues = func(_ context.Context, issues []onboardingIssueSummary) []onboardingIssueSummary {
 			return issues
+		}
+		// Test mode: every seeded project keeps the legacy roll call except Project
+		// Ember, so both cases can be exercised without reading the foundation CSV.
+		s.isLegacyRollCall = func(_ context.Context, projectName string) bool {
+			return projectName != "Project Ember"
 		}
 		s.fetchIssueStatus = func(_ context.Context, owner, repo string, number int) (onboardingIssueStatus, error) {
 			status := onboardingIssueStatus{Number: number, Title: "[PROJECT ONBOARDING] KubeElasti", State: "open", Comments: 3}
@@ -800,6 +807,7 @@ type projectDetailResponse struct {
 	RefOnlyGitHub                      []string                       `json:"refOnlyGitHub"`
 	RefLines                           map[string]string              `json:"refLines,omitempty"`
 	OnboardingIssue                    string                         `json:"onboardingIssue,omitempty"`
+	LegacyRollCall                     bool                           `json:"legacyRollCall"`
 	MailingList                        string                         `json:"mailingList,omitempty"`
 	Maintainers                        []projectMaintainerDetail      `json:"maintainers"`
 	Teams                              []projectTeamSummary           `json:"teams"`
@@ -1546,6 +1554,7 @@ func (s *server) handleProject(w http.ResponseWriter, r *http.Request) {
 	response := projectDetailResponse{
 		ID:                        project.ID,
 		Name:                      project.Name,
+		LegacyRollCall:            s.legacyRollCallApplies(r.Context(), project.Name),
 		Maturity:                  string(project.Maturity),
 		ParentProjectID:           project.ParentProjectID,
 		RefStatus:                 refStatus,
