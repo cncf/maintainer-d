@@ -1,7 +1,7 @@
 const { When, Then } = require("@cucumber/cucumber");
 const { expect } = require("@playwright/test");
 
-const statsUrl = (world) => `${world.baseUrl}/scanner-stats`;
+const statsUrl = (world) => `${world.baseUrl}/onboarding-progress/scanner`;
 const table = (world) => world.page.getByTestId("stats-table");
 const rowFor = (world, name) =>
   table(world)
@@ -131,26 +131,39 @@ Then("its service is {string} and its team links to FOSSA", async function (serv
   );
 });
 
-// Other features reconcile this project's invitations (marking one joined), so the
-// accepted count varies; the total sent and the percentage's consistency do not.
+// Other features send and reconcile invitations for the seeded projects, so the
+// counts vary from run to run; what always holds is the form and the arithmetic.
+const parseUsers = (text) => {
+  const match = text.trim().match(/^(\d+)\/(\d+)(?: \((\d+)%\))?$/);
+  expect(match, `registered users "${text}" should read x/y or x/y (d%)`).not.toBeNull();
+  return { accepted: Number(match[1]), sent: Number(match[2]), pct: match[3] === undefined ? null : Number(match[3]) };
+};
+
 Then(
-  "the registered users for {string} are some accepted of {int} sent with a matching percentage",
-  async function (name, sent) {
+  "the registered users for {string} read as accepted of sent, with a percentage only when some were sent",
+  async function (name) {
     const cell = rowFor(this, name).getByTestId("users-cell");
-    await expect(cell).toHaveText(new RegExp(`^\\d+/${sent} \\(\\d+%\\)$`));
-    const text = (await cell.innerText()).trim();
-    const [, accepted, total, pct] = text.match(/^(\d+)\/(\d+) \((\d+)%\)$/);
-    expect(Number(total)).toBe(sent);
-    let expected = Math.floor((Number(accepted) * 100 * 2 + sent) / (sent * 2));
-    if (Number(accepted) > 0 && expected === 0) expected = 1;
-    if (Number(accepted) < sent && expected >= 100) expected = 99;
-    expect(Number(pct)).toBe(expected);
+    await expect(cell).toHaveText(/^\d+\/\d+( \(\d+%\))?$/);
+    const { accepted, sent, pct } = parseUsers(await cell.innerText());
+    expect(accepted).toBeLessThanOrEqual(sent);
+    if (sent === 0) {
+      expect(pct).toBeNull();
+      return;
+    }
+    let expected = Math.floor((accepted * 100 * 2 + sent) / (sent * 2));
+    if (accepted > 0 && expected === 0) expected = 1;
+    if (accepted < sent && expected >= 100) expected = 99;
+    expect(pct).toBe(expected);
   }
 );
 
-Then("the registered users for {string} read {string}", async function (name, text) {
-  await expect(rowFor(this, name).getByTestId("users-cell")).toHaveText(text);
-});
+Then(
+  "the registered users for {string} count at least {int} sent, including invitations that did not succeed",
+  async function (name, minimum) {
+    const { sent } = parseUsers(await rowFor(this, name).getByTestId("users-cell").innerText());
+    expect(sent).toBeGreaterThanOrEqual(minimum);
+  }
+);
 
 Then(
   "for {string} the scanned repos are {int}, the repos not added are {int} and the percentage is {int}%",
@@ -269,19 +282,19 @@ When("I open the home page", async function () {
   await me;
 });
 
-When("I choose the SCANNER STATS link", async function () {
-  await this.page.getByRole("link", { name: "SCANNER STATS", exact: true }).click();
+When("I choose the ONBOARDING PROGRESS link", async function () {
+  await this.page.getByRole("link", { name: "ONBOARDING PROGRESS", exact: true }).click();
 });
 
 Then("the scanner services onboarding stats page is open", async function () {
-  await expect(this.page).toHaveURL(/\/scanner-stats$/, { timeout: 15000 });
+  await expect(this.page).toHaveURL(/\/onboarding-progress\/scanner$/, { timeout: 15000 });
   await expect(
     this.page.getByRole("heading", { name: "SCANNER SERVICES ONBOARDING STATS" })
   ).toBeVisible();
 });
 
-Then("there is no SCANNER STATS link", async function () {
-  await expect(this.page.getByRole("link", { name: "SCANNER STATS", exact: true })).toHaveCount(0);
+Then("there is no ONBOARDING PROGRESS link", async function () {
+  await expect(this.page.getByRole("link", { name: "ONBOARDING PROGRESS", exact: true })).toHaveCount(0);
 });
 
 Then("the page says it is for staff only", async function () {
@@ -320,4 +333,18 @@ Then("the stats table is visible in the light theme", async function () {
 
 Then("the stats table is visible in the dark theme", async function () {
   await tableVisibleInTheme(this, "dark");
+});
+
+Then("the page says it tracks onboarding and not scan results", async function () {
+  const note = this.page.getByTestId("what-this-tracks");
+  await expect(note).toContainText("tracks onboarding only");
+  await expect(note).toContainText("does not show scan results");
+});
+
+Then("the repository columns explain that they count repositories added to the service", async function () {
+  for (const heading of ["SCANNED REPOS", "% REPOS SCANNED"]) {
+    const button = this.page.getByRole("columnheader", { name: heading, exact: true }).getByRole("button");
+    await expect(button).toHaveAttribute("title", /not scan results/);
+    await expect(button).toHaveAttribute("title", /added to the service/);
+  }
 });

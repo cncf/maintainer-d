@@ -230,8 +230,8 @@ export default function AppShell({
               </Link>
             ) : null}
             {me?.role === "staff" ? (
-              <Link className={styles.auditButton} href="/scanner-stats">
-                SCANNER STATS
+              <Link className={styles.auditButton} href="/onboarding-progress/scanner">
+                ONBOARDING PROGRESS
               </Link>
             ) : null}
             {canRunLFXEnrichment ? (

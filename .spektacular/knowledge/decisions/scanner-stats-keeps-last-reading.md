@@ -2,9 +2,9 @@
 tags: [fossa, deploy, onboarding]
 ---
 
-# The scanner stats page keeps the last good FOSSA reading
+# The scanner onboarding progress page keeps the last good FOSSA reading
 
-The scanner services onboarding stats page (`/scanner-stats`, staff only) lists the
+The scanner services onboarding stats page (`/onboarding-progress/scanner`, staff only) lists the
 projects that have a FOSSA team and an open onboarding issue, one row per project and
 service. FOSSA has occasional outages, so the repository figures are read in the
 background and recorded in the `scanner_readings` table, one row per project and

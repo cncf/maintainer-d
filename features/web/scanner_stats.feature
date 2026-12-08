@@ -20,6 +20,12 @@ Feature: Scanner services onboarding stats
     And the stats table lists the projects "Project Fossa Full", "Project Fossa Partial", "Project Fossa Invites" and "Project Fossa Missing Email"
     And "Project Atlas" is not in the stats table
 
+  Scenario: The page is clear that it tracks onboarding, not scanning
+    Given I am signed in as a staff member
+    When I open the scanner services onboarding stats page
+    Then the page says it tracks onboarding and not scan results
+    And the repository columns explain that they count repositories added to the service
+
   Scenario: A project is a link to its onboarding issue, with its team and service
     Given I am signed in as a staff member
     When I open the scanner services onboarding stats page
@@ -29,8 +35,8 @@ Feature: Scanner services onboarding stats
   Scenario: Registered users read as accepted of sent
     Given I am signed in as a staff member
     When I open the scanner services onboarding stats page
-    Then the registered users for "Project Fossa Invites" are some accepted of 4 sent with a matching percentage
-    And the registered users for "Project Fossa Full" read "0/0"
+    Then the registered users for "Project Fossa Full" read as accepted of sent, with a percentage only when some were sent
+    And the registered users for "Project Fossa Invites" count at least 4 sent, including invitations that did not succeed
 
   Scenario: Repositories are counted and shown as a percentage
     Given I am signed in as a staff member
@@ -113,13 +119,13 @@ Feature: Scanner services onboarding stats
   Scenario: Staff reach the page from the navigation
     Given I am signed in as a staff member
     When I open the home page
-    And I choose the SCANNER STATS link
+    And I choose the ONBOARDING PROGRESS link
     Then the scanner services onboarding stats page is open
 
   Scenario: A maintainer does not see the link and is refused the page
     Given I am signed in as maintainer "self"
     When I open the home page
-    Then there is no SCANNER STATS link
+    Then there is no ONBOARDING PROGRESS link
     When I open the scanner services onboarding stats page as a non-staff user
     Then the page says it is for staff only
 

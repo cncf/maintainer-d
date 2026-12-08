@@ -44,14 +44,32 @@ type SortKey =
   | "notAdded"
   | "percentScanned";
 
-const columns: Array<{ key: SortKey; label: string }> = [
-  { key: "project", label: "PROJECT" },
-  { key: "service", label: "SERVICE" },
-  { key: "team", label: "TEAM" },
-  { key: "users", label: "REGISTERED USERS" },
-  { key: "scanned", label: "SCANNED REPOS" },
-  { key: "notAdded", label: "REPOS NOT ADDED TO SERVICE" },
-  { key: "percentScanned", label: "% REPOS SCANNED" },
+// The hints say what each figure means: this page tracks onboarding (adding users
+// and repositories to a service), not the scanning itself or its results.
+const columns: Array<{ key: SortKey; label: string; hint: string }> = [
+  { key: "project", label: "PROJECT", hint: "The project, as named in its onboarding issue." },
+  { key: "service", label: "SERVICE", hint: "The scanning service the project is being onboarded onto." },
+  { key: "team", label: "TEAM", hint: "The project's team (or organisation) on the service." },
+  {
+    key: "users",
+    label: "REGISTERED USERS",
+    hint: "Invited maintainers who accepted and joined the team, out of all invitations sent.",
+  },
+  {
+    key: "scanned",
+    label: "SCANNED REPOS",
+    hint: "Repositories added to the service so that they are scanned. This is onboarding progress, not scan results.",
+  },
+  {
+    key: "notAdded",
+    label: "REPOS NOT ADDED TO SERVICE",
+    hint: "The project's repositories that have not yet been added to the service.",
+  },
+  {
+    key: "percentScanned",
+    label: "% REPOS SCANNED",
+    hint: "The share of the project's repositories added to the service so that they are scanned. This is onboarding progress, not scan results.",
+  },
 ];
 
 const POLL_MS = 2500;
@@ -225,8 +243,12 @@ export default function ScannerStatsPage() {
         <header className={styles.header}>
           <h1>SCANNER SERVICES ONBOARDING STATS</h1>
           <p>
-            Projects being onboarded onto a scanning service: those with a team there and an open
-            onboarding issue.
+            Onboarding progress: adding each project&apos;s users and repositories to a scanning
+            service. Lists the projects with a team on the service and an open onboarding issue.
+          </p>
+          <p className={styles.tracks} data-testid="what-this-tracks">
+            This tracks onboarding only. It does not show scan results or licence findings;
+            scanning itself is separate.
           </p>
         </header>
 
@@ -299,6 +321,7 @@ export default function ScannerStatsPage() {
                           <button
                             type="button"
                             className={styles.sortButton}
+                            title={column.hint}
                             onClick={() => chooseSort(column.key)}
                           >
                             {column.label}
