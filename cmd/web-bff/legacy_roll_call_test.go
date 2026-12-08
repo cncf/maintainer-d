@@ -50,10 +50,13 @@ func TestLegacyRollCallAppliesOnlyToCSVProjects(t *testing.T) {
 	ctx := context.Background()
 
 	assert.True(t, s.legacyRollCallApplies(ctx, "Kubernetes"))
+	assert.True(t, s.legacyRollCallApplies(ctx, "Kubernetes Steering Committee"))
 	assert.True(t, s.legacyRollCallApplies(ctx, "Prometheus"))
 	assert.True(t, s.legacyRollCallApplies(ctx, "Linkerd"))
+	assert.True(t, s.legacyRollCallApplies(ctx, "Linkerd Steering Committee"))
 	assert.False(t, s.legacyRollCallApplies(ctx, "Argo"))
-	assert.False(t, s.legacyRollCallApplies(ctx, "Steering Committee"), "a blank-maturity team is not its own project")
+	assert.False(t, s.legacyRollCallApplies(ctx, "Istio: Steering Committee"))
+	assert.False(t, s.legacyRollCallApplies(ctx, "Steering Committee"), "a team block's bare label is not a project name")
 	assert.Equal(t, int32(1), calls.Load(), "the list is read once and cached")
 }
 

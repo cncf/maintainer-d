@@ -12,18 +12,33 @@ import (
 )
 
 const (
-	// Repo and Path locate the file in github.com/cncf/foundation.
+	// Owner, Repo, Path and Ref locate the file in github.com/cncf/foundation.
 	Owner = "cncf"
 	Repo  = "foundation"
 	Path  = "project-maintainers.csv"
 	Ref   = "main"
 )
 
-// Parse returns the project labels in the CSV. A row that has a maturity in
-// its first column starts a project; rows whose maturity is blank are further
-// teams of the project above them (for example "Kubernetes maintainers" and a
-// second steering team), so they add no label of their own.
-func Parse(r io.Reader) ([]string, error) {
+// Block is one group of maintainers in the CSV. A block whose maturity column is
+// set starts a project and has no Parent; a block with a blank maturity is a
+// further team of the project above it, named by Parent.
+type Block struct {
+	Label  string
+	Parent string
+}
+
+// aliases maps blocks to the names maintainer-d uses for them, where the two
+// differ. The key is the normalized label, or "parent/label" for a team. Each
+// entry was checked against the production project list; add one when a CSV
+// block and its maintainer-d project are named differently.
+var aliases = map[string][]string{
+	"kubernetes steering":                        {"Kubernetes Steering Committee"},
+	"kubernetes steering/kubernetes maintainers": {"Kubernetes"},
+	"linkerd/steering committee":                 {"Linkerd Steering Committee"},
+}
+
+// Parse returns the blocks in the CSV.
+func Parse(r io.Reader) ([]Block, error) {
 	reader := csv.NewReader(r)
 	reader.FieldsPerRecord = -1
 	rows, err := reader.ReadAll()
@@ -37,40 +52,56 @@ func Parse(r io.Reader) ([]string, error) {
 	if len(header) < 2 || !strings.EqualFold(strings.TrimSpace(header[1]), "Project") {
 		return nil, errors.New("project-maintainers.csv: second column is not \"Project\"")
 	}
-	var projects []string
+	var blocks []Block
+	parent := ""
 	for _, row := range rows[1:] {
 		if len(row) < 2 {
 			continue
 		}
-		maturity := strings.TrimSpace(row[0])
 		label := strings.TrimSpace(row[1])
-		if maturity == "" || label == "" {
+		if label == "" {
 			continue
 		}
-		projects = append(projects, label)
+		if strings.TrimSpace(row[0]) != "" {
+			parent = label
+			blocks = append(blocks, Block{Label: label})
+			continue
+		}
+		blocks = append(blocks, Block{Label: label, Parent: parent})
 	}
-	if len(projects) == 0 {
+	if len(blocks) == 0 {
 		return nil, errors.New("project-maintainers.csv lists no projects")
 	}
-	return projects, nil
+	return blocks, nil
 }
 
-// Matches reports whether a maintainer-d project is one of the listed projects.
-// Names compare ignoring case and spacing; a project also matches when the CSV
-// label is its name followed by a team, so "Kubernetes" matches the label
-// "Kubernetes steering".
-func Matches(labels []string, projectName string) bool {
+// Matches reports whether a maintainer-d project is listed in the CSV. A block
+// that starts a project matches the project of the same name (ignoring case and
+// spacing); every block also matches the names given for it in aliases. A team
+// block is never matched by its bare label, which is not a project name.
+func Matches(blocks []Block, projectName string) bool {
 	name := normalize(projectName)
 	if name == "" {
 		return false
 	}
-	for _, label := range labels {
-		l := normalize(label)
-		if l == name || strings.HasPrefix(l, name+" ") {
+	for _, block := range blocks {
+		if block.Parent == "" && normalize(block.Label) == name {
 			return true
+		}
+		for _, alias := range aliases[aliasKey(block)] {
+			if normalize(alias) == name {
+				return true
+			}
 		}
 	}
 	return false
+}
+
+func aliasKey(block Block) string {
+	if block.Parent == "" {
+		return normalize(block.Label)
+	}
+	return normalize(block.Parent) + "/" + normalize(block.Label)
 }
 
 func normalize(s string) string {

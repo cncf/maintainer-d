@@ -19,7 +19,7 @@ const holdoutsTTL = 6 * time.Hour
 type holdoutCache struct {
 	mu        sync.Mutex
 	fetchedAt time.Time
-	labels    []string
+	blocks    []holdouts.Block
 }
 
 // legacyRollCallApplies reports whether a project keeps the legacy roll call:
@@ -30,35 +30,35 @@ func (s *server) legacyRollCallApplies(ctx context.Context, projectName string) 
 	if s.isLegacyRollCall != nil {
 		return s.isLegacyRollCall(ctx, projectName)
 	}
-	labels, err := s.holdoutLabels(ctx)
+	blocks, err := s.holdoutBlocks(ctx)
 	if err != nil {
 		s.logger.Printf("web-bff: legacy roll call holdout list unavailable, showing the section: %v", err)
 		return true
 	}
-	return holdouts.Matches(labels, projectName)
+	return holdouts.Matches(blocks, projectName)
 }
 
-func (s *server) holdoutLabels(ctx context.Context) ([]string, error) {
+func (s *server) holdoutBlocks(ctx context.Context) ([]holdouts.Block, error) {
 	cache := &s.holdouts
 	cache.mu.Lock()
 	defer cache.mu.Unlock()
-	if len(cache.labels) > 0 && time.Since(cache.fetchedAt) < holdoutsTTL {
-		return cache.labels, nil
+	if len(cache.blocks) > 0 && time.Since(cache.fetchedAt) < holdoutsTTL {
+		return cache.blocks, nil
 	}
-	labels, err := s.fetchHoldoutLabelsFromGitHub(ctx)
+	blocks, err := s.fetchHoldoutBlocksFromGitHub(ctx)
 	if err != nil {
-		if len(cache.labels) > 0 {
+		if len(cache.blocks) > 0 {
 			s.logger.Printf("web-bff: holdout list refresh failed, using the cached list: %v", err)
-			return cache.labels, nil
+			return cache.blocks, nil
 		}
 		return nil, err
 	}
-	cache.labels = labels
+	cache.blocks = blocks
 	cache.fetchedAt = time.Now()
-	return labels, nil
+	return blocks, nil
 }
 
-func (s *server) fetchHoldoutLabelsFromGitHub(ctx context.Context) ([]string, error) {
+func (s *server) fetchHoldoutBlocksFromGitHub(ctx context.Context) ([]holdouts.Block, error) {
 	client := s.githubClientForToken(ctx, s.githubToken)
 	file, _, _, err := client.Repositories.GetContents(ctx, holdouts.Owner, holdouts.Repo, holdouts.Path,
 		&github.RepositoryContentGetOptions{Ref: holdouts.Ref})
