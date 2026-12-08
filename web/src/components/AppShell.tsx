@@ -229,6 +229,11 @@ export default function AppShell({
                 SYNC RUNS
               </Link>
             ) : null}
+            {me?.role === "staff" ? (
+              <Link className={styles.auditButton} href="/scanner-stats">
+                SCANNER STATS
+              </Link>
+            ) : null}
             {canRunLFXEnrichment ? (
               <Link className={styles.auditButton} href="/lfx">
                 LFX
