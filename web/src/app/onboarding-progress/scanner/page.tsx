@@ -57,18 +57,18 @@ const columns: Array<{ key: SortKey; label: string; hint: string }> = [
   },
   {
     key: "scanned",
-    label: "SCANNED REPOS",
-    hint: "Repositories added to the service so that they are scanned. This is onboarding progress, not scan results.",
+    label: "REPOS IMPORTED",
+    hint: "Repositories imported into the service so that they are scanned. This is onboarding progress, not scan results.",
   },
   {
     key: "notAdded",
-    label: "REPOS NOT ADDED TO SERVICE",
-    hint: "The project's repositories that have not yet been added to the service.",
+    label: "REPOS NOT IMPORTED",
+    hint: "The project's repositories that have not yet been imported into the service.",
   },
   {
     key: "percentScanned",
-    label: "% REPOS SCANNED",
-    hint: "The share of the project's repositories added to the service so that they are scanned. This is onboarding progress, not scan results.",
+    label: "% IMPORTED",
+    hint: "The share of the project's repositories imported into the service so that they are scanned. This is onboarding progress, not scan results.",
   },
 ];
 
@@ -372,7 +372,7 @@ export default function ScannerStatsPage() {
                           {row.percentScanned !== null ? (
                             <span className={styles.figure}>{row.percentScanned}%</span>
                           ) : row.nothingToAdd ? (
-                            <span className={styles.muted}>no repositories to add</span>
+                            <span className={styles.muted}>no repositories to import</span>
                           ) : (
                             <span className={styles.muted}>unavailable</span>
                           )}

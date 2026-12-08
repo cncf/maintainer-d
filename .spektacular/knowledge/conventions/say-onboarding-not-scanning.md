@@ -11,10 +11,10 @@ or licence findings; those are a separate, also important, process, and complian
 CNCF third-party licence policy is each project's own responsibility.
 
 **Say so in the wording, every time.** A page, panel, link or heading about this must make
-clear that it reports onboarding progress. Prefer "onboarding", "added to the service" and
-"imported" to "scanned" or "scanning" for the figures; where a heading uses "scanned" (the
-stats page's SCANNED REPOS and % REPOS SCANNED), it needs a plain statement or a hint saying
-it counts repositories added to the service, not scan results.
+clear that it reports onboarding progress. Prefer "onboarding" and "imported" to
+"scanned" or "scanning" for the figures: the stats page's headings are REPOS IMPORTED, REPOS
+NOT IMPORTED and % IMPORTED for that reason, and each has a hint saying it counts
+repositories imported into the service, not scan results.
 
 **Where it applies:** the staff page at `/onboarding-progress/scanner` (nav link ONBOARDING
 PROGRESS, which says on the page that it tracks onboarding only) and the SCANNER ONBOARDING

@@ -341,10 +341,10 @@ Then("the page says it tracks onboarding and not scan results", async function (
   await expect(note).toContainText("does not show scan results");
 });
 
-Then("the repository columns explain that they count repositories added to the service", async function () {
-  for (const heading of ["SCANNED REPOS", "% REPOS SCANNED"]) {
+Then("the repository columns explain that they count repositories imported into the service", async function () {
+  for (const heading of ["REPOS IMPORTED", "% IMPORTED"]) {
     const button = this.page.getByRole("columnheader", { name: heading, exact: true }).getByRole("button");
     await expect(button).toHaveAttribute("title", /not scan results/);
-    await expect(button).toHaveAttribute("title", /added to the service/);
+    await expect(button).toHaveAttribute("title", /imported into the service/);
   }
 });

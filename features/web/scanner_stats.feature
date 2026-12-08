@@ -14,9 +14,9 @@ Feature: Scanner services onboarding stats
       | SERVICE                     |
       | TEAM                        |
       | REGISTERED USERS            |
-      | SCANNED REPOS               |
-      | REPOS NOT ADDED TO SERVICE  |
-      | % REPOS SCANNED             |
+      | REPOS IMPORTED              |
+      | REPOS NOT IMPORTED          |
+      | % IMPORTED                  |
     And the stats table lists the projects "Project Fossa Full", "Project Fossa Partial", "Project Fossa Invites" and "Project Fossa Missing Email"
     And "Project Atlas" is not in the stats table
 
@@ -24,7 +24,7 @@ Feature: Scanner services onboarding stats
     Given I am signed in as a staff member
     When I open the scanner services onboarding stats page
     Then the page says it tracks onboarding and not scan results
-    And the repository columns explain that they count repositories added to the service
+    And the repository columns explain that they count repositories imported into the service
 
   Scenario: A project is a link to its onboarding issue, with its team and service
     Given I am signed in as a staff member
@@ -68,8 +68,8 @@ Feature: Scanner services onboarding stats
       | Project Fossa Missing Email |
       | Project Fossa Invites       |
       | Project Fossa Full          |
-    When I sort by "% REPOS SCANNED"
-    And I sort by "% REPOS SCANNED" again
+    When I sort by "% IMPORTED"
+    And I sort by "% IMPORTED" again
     Then the rows are in this order
       | Project Fossa Partial       |
       | Project Fossa Invites       |
