@@ -114,6 +114,7 @@ type server struct {
 	onboardingCache             *onboardingIssueCache
 	fetchIssues                 func(ctx context.Context) ([]onboardingIssueSummary, error)
 	enrichIssues                func(ctx context.Context, issues []onboardingIssueSummary) []onboardingIssueSummary
+	fetchIssueStatus            func(ctx context.Context, owner, repo string, number int) (onboardingIssueStatus, error)
 	createDotProjectPullRequest func(ctx context.Context, input dotProjectPullRequestInput, githubToken string) (*dotProjectPullRequestResponse, error)
 	githubClient                func(ctx context.Context, token string) *github.Client
 	lfxRuns                     *lfxEnrichmentRunStore
@@ -325,6 +326,18 @@ func main() {
 		}
 		s.enrichIssues = func(_ context.Context, issues []onboardingIssueSummary) []onboardingIssueSummary {
 			return issues
+		}
+		s.fetchIssueStatus = func(_ context.Context, owner, repo string, number int) (onboardingIssueStatus, error) {
+			status := onboardingIssueStatus{Number: number, Title: "[PROJECT ONBOARDING] KubeElasti", State: "open", Comments: 3}
+			for _, issue := range testOnboardingIssues() {
+				if issue.Number == number {
+					status.Title = issue.Title
+				}
+			}
+			status.LastCommentURL = fmt.Sprintf("https://github.com/%s/%s/issues/%d#issuecomment-3", owner, repo, number)
+			at := time.Now().Add(-26 * time.Hour)
+			status.LastCommentAt = &at
+			return status, nil
 		}
 	}
 
@@ -1251,6 +1264,10 @@ func (s *server) handleRecentProjects(w http.ResponseWriter, r *http.Request) {
 }
 
 func (s *server) handleProject(w http.ResponseWriter, r *http.Request) {
+	if r.Method == http.MethodGet && strings.HasSuffix(r.URL.Path, "/onboarding-issue") {
+		s.handleProjectOnboardingIssue(w, r)
+		return
+	}
 	if r.Method == http.MethodPost && strings.HasSuffix(r.URL.Path, "/dot-project/pull-request") {
 		s.handleDotProjectPullRequest(w, r)
 		return
@@ -1855,7 +1872,11 @@ func testOnboardingIssues() []onboardingIssueSummary {
 	driftwood.GitHubOrg = "driftwood-labs"
 	driftwood.LookupNote = "No .project repo at github.com/driftwood-labs/.project yet."
 
-	return []onboardingIssueSummary{kubeElasti, skyloom, tidewatch, quillstream, marlinspike, driftwood}
+	// Project Atlas is seeded with this issue, so the table hides it; the status
+	// lookup serves its title for the project header.
+	atlas := issue(101, "Project Atlas")
+
+	return []onboardingIssueSummary{kubeElasti, skyloom, tidewatch, quillstream, marlinspike, driftwood, atlas}
 }
 
 func (s *server) invalidateOnboardingCache() {

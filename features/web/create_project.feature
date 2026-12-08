@@ -36,4 +36,10 @@ Feature: Add new projects from onboarding issues
     Then the maturity for the KubeElasti onboarding issue defaults to Sandbox
     When I choose Incubating as the maturity for the KubeElasti onboarding issue
     And I click Add Project for the KubeElasti onboarding issue
-    Then a new Incubating project record is created
+    Then the request adds KubeElasti from its issue and maintainers.yaml as an Incubating project
+
+  Scenario: The project header shows the onboarding issue in every section
+    When I open the Project Atlas page
+    Then the project header shows the Project Atlas onboarding issue as open with a link to its last comment
+    And the onboarding issue is still shown in the FOSSA section
+    And the project page has no horizontal scroll

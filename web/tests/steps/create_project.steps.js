@@ -70,29 +70,42 @@ When("I choose Incubating as the maturity for the KubeElasti onboarding issue", 
   await kubeElastiRow(this).getByRole("combobox").selectOption("Incubating");
 });
 
+// The create request is answered here, so the run does not leave a new project
+// in the shared test database for later features to trip over.
 When("I click Add Project for the KubeElasti onboarding issue", async function () {
-  const responsePromise = this.page.waitForResponse(
-    (response) =>
-      response.url().includes("/api/projects") && response.request().method() === "POST",
-    { timeout: 20000 }
-  );
+  this.createRequest = null;
+  await this.page.route("**/api/projects", async (route) => {
+    const request = route.request();
+    if (request.method() !== "POST") {
+      await route.continue();
+      return;
+    }
+    this.createRequest = request.postDataJSON();
+    await route.fulfill({
+      status: 200,
+      contentType: "application/json",
+      body: JSON.stringify({ id: 999999, name: "KubeElasti", maturity: this.createRequest.maturity }),
+    });
+  });
   const button = kubeElastiRow(this).getByRole("button", { name: "Add Project" });
   await expect(button).toBeEnabled();
   await button.click();
-  const response = await responsePromise;
-  if (!response.ok()) {
-    throw new Error(`Add project failed: ${response.status()} ${await response.text()}`);
-  }
-  this.createdProject = await response.json();
-  await this.page.waitForURL(/\/projects\/\d+$/, { timeout: 20000 });
+  await expect.poll(() => this.createRequest, { timeout: 15000 }).not.toBeNull();
 });
 
-Then("a new Incubating project record is created", async function () {
-  expect(this.createdProject.maturity).toBe("Incubating");
-  await expect(
-    this.page.getByRole("heading", { name: this.createdProject.name })
-  ).toBeVisible({ timeout: 15000 });
-});
+Then(
+  "the request adds KubeElasti from its issue and maintainers.yaml as an Incubating project",
+  async function () {
+    expect(this.createRequest).toMatchObject({
+      onboardingIssue: "https://github.com/cncf/sandbox/issues/123",
+      projectName: "KubeElasti",
+      githubOrg: "example-org",
+      dotProjectMaintainerRef: "https://github.com/example-org/.project/blob/main/maintainers.yaml",
+      maturity: "Incubating",
+    });
+    expect(this.createRequest.legacyMaintainerRef).toBeUndefined();
+  }
+);
 
 Then(
   "Add Project is disabled for the Tidewatch onboarding issue because its .project repo has no maintainers.yaml",
@@ -125,4 +138,59 @@ Then("the footnote shows the GitHub search used to find the onboarding issues", 
   });
   await expect(link).toBeVisible();
   await expect(link).toHaveAttribute("href", /^https:\/\/github\.com\/search\?type=issues&q=/);
+});
+
+const resolveProjectId = async (world, name) => {
+  const response = await world.page.request.get(
+    `${world.bffBaseUrl}/api/search?query=${encodeURIComponent(name)}`
+  );
+  if (!response.ok()) {
+    throw new Error(`Failed to search project: ${response.status()}`);
+  }
+  const data = await response.json();
+  const project = (data.projects || []).find((item) => item.name === name);
+  if (!project) {
+    throw new Error(`Project ${name} not found in search results.`);
+  }
+  return project.id;
+};
+
+When("I open the Project Atlas page", async function () {
+  this.projectId = await resolveProjectId(this, "Project Atlas");
+  await this.page.goto(`${this.baseUrl}/projects/${this.projectId}`, {
+    waitUntil: "domcontentloaded",
+  });
+  await expect(this.page.getByRole("heading", { name: "Project Atlas" })).toBeVisible({
+    timeout: 15000,
+  });
+});
+
+Then(
+  "the project header shows the Project Atlas onboarding issue as open with a link to its last comment",
+  async function () {
+    const bar = this.page.getByTestId("onboarding-issue");
+    await expect(
+      bar.getByRole("link", { name: "#101 [PROJECT ONBOARDING] Project Atlas" })
+    ).toHaveAttribute("href", "https://github.com/cncf/sandbox/issues/101");
+    await expect(bar.getByRole("img", { name: "Open" })).toBeVisible();
+    await expect(bar.getByText("Open", { exact: true })).toBeVisible();
+    await expect(bar.getByRole("link", { name: /^Last comment/ })).toHaveAttribute(
+      "href",
+      /#issuecomment-3$/
+    );
+  }
+);
+
+Then("the onboarding issue is still shown in the FOSSA section", async function () {
+  await this.page.goto(`${this.baseUrl}/projects/${this.projectId}/fossa`, {
+    waitUntil: "domcontentloaded",
+  });
+  await expect(this.page.getByTestId("onboarding-issue")).toBeVisible({ timeout: 15000 });
+});
+
+Then("the project page has no horizontal scroll", async function () {
+  const overflow = await this.page.evaluate(
+    () => document.documentElement.scrollWidth - document.documentElement.clientWidth
+  );
+  expect(overflow).toBeLessThanOrEqual(0);
 });
