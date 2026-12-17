@@ -15,10 +15,7 @@ on:
 
 jobs:
   web-bdd:
-    # Pinned: ubuntu-latest moved to 26.04, which Playwright 1.57 cannot
-    # install browser dependencies for. Revisit when Playwright is upgraded
-    # to a release that supports ubuntu26.04 (1.64+).
-    runs-on: ubuntu-24.04
+    runs-on: ubuntu-latest
     services:
       postgres:
         image: postgres:16
